@@ -2050,7 +2050,7 @@ function startMonitor(){
     <div role="alert"></div>
     <div class="wtools"><input type="search" aria-label="Поиск" placeholder="Поиск по ИНН, должнику или клиенту">
     <select aria-label="Клиент" id="wclient"></select>
-    <select aria-label="События" id="wrisk"><option value="">Все контрагенты</option><option value="red">🔴 Критические</option><option value="orange">🟠 Требуют внимания</option><option value="green">🟢 Нет новых важных событий</option><option value="missing">Без клиента</option><option value="error">Проверить источник</option></select></div>
+    <select aria-label="События" id="wrisk"><option value="">Все контрагенты</option><option value="red">🔴 Критические</option><option value="orange">🟠 Требуют внимания</option><option value="green">🟢 Нет активных рисков</option><option value="missing">Без клиента</option><option value="error">Проверить источник</option></select></div>
     <div class="wbox"><div class="wrow whead"><span>Контрагент</span><span>В чьих интересах</span><span>Долг</span><span>Состояние проверки</span><span></span></div><section></section></div>`;
   const form=$('form'),f=form.elements,err=$('[role=alert]'),money=n=>n.toLocaleString('ru-RU',{style:'currency',currency:'RUB',minimumFractionDigits:0});
   let items={},reports={},read={},ready=false,failed=false,editing='',initial='',busy=false;
@@ -2153,10 +2153,11 @@ function startMonitor(){
     const counts={red:0,orange:0};
     const rows=ids.map(inn=>{
       const it=items[inn],client=clientOf(it),rep=reports[inn]||{};
-      const events=Object.entries(rep.events||{}).map(([id,e])=>({id,text:String(e.text||''),...classify(e),date:String(e.text||'').match(/Дата\s*—\s*(\d{4}-\d{2}-\d{2})/)?.[1]||'',done:!!read[inn]?.[id]}));
+      const events=Object.entries(rep.events||{}).map(([id,e])=>({id,text:String(e.text||''),...classify(e),date:String(e.text||'').match(/Дата\s*—\s*(\d{4}-\d{2}-\d{2})/)?.[1]||'',done:!!read[inn]?.[id],resolved:!!read[inn]?.[id]&&!!read[inn]?.['resolved_'+id]}));
       const active=events.filter(e=>e.level&&!e.done);
       active.forEach(e=>counts[e.level]++);
-      const red=active.some(e=>e.level==='red'),orange=active.some(e=>e.level==='orange');
+      const red=events.some(e=>e.level==='red'&&!e.resolved);
+      const orange=!red&&events.some(e=>e.level==='orange'&&!e.resolved);
       const checks=sources.map(([k])=>rep[k]);
       const pending=checks.some(x=>!x),times=checks.filter(Boolean).map(x=>x.at);
       const error=checks.some(x=>x&&(x.status!=='received'||Date.now()-x.at>overdue))||pending&&Date.now()-it.addedAt>overdue;
@@ -2174,7 +2175,7 @@ function startMonitor(){
     const rank=r=>r.red?0:r.orange?1:r.error?2:3;
     shown.sort((a,b)=>rank(a)-rank(b)||a.it.name.localeCompare(b.it.name,'ru'));
     const sum=shown.reduce((n,r)=>n+(r.it.debt||0),0);
-    $('.wstats').innerHTML=`<div><small>На контроле</small><b>${shown.length===ids.length?ids.length:shown.length+' из '+ids.length}</b></div><div><small>С важными событиями</small><b>${shown.filter(r=>r.red||r.orange).length}</b></div><div><small>Сумма долгов</small><b>${shown.some(r=>r.it.debt!=null)?money(sum):'—'}</b></div>`;
+    $('.wstats').innerHTML=`<div><small>На контроле</small><b>${shown.length===ids.length?ids.length:shown.length+' из '+ids.length}</b></div><div><small>Новые события</small><b>${shown.reduce((n,r)=>n+r.events.filter(e=>e.level&&!e.done).length,0)}</b></div><div><small>Сумма долгов</small><b>${shown.some(r=>r.it.debt!=null)?money(sum):'—'}</b></div>`;
     $('#wtime').textContent=reports.lastRun?'Последний запуск · '+date(reports.lastRun):'Федресурс и ЕФРСБ · ожидается проверка';
     const state=$('#wstate');
     state.textContent=failed?'Не удалось загрузить данные. Проверьте права Firebase.':!ready?'Загрузка…':rows.some(r=>r.error)?'Есть неполные или просроченные проверки. Выберите «Проверить источник».':'';
@@ -2189,7 +2190,7 @@ function startMonitor(){
       const completed=Math.min(...sources.map(([key])=>rep[key]?.at||0));
       const waiting=it.refreshAt>completed;
       const color=r.red?'red':r.orange?'orange':r.green?'green':'pending';
-      const desc={red:'Критические события',orange:'Требует внимания',green:'Нет новых важных событий',pending:'Нет полной актуальной проверки'}[color];
+      const desc={red:'Критические события',orange:'Требует внимания',green:'Нет активных рисков',pending:'Нет полной актуальной проверки'}[color];
       const status=r.error||failed?'Проверить источник':r.pending||(!r.stamp||r.stamp<it.addedAt)?'В очереди':'Проверено';
       article.innerHTML=`<div class="wrow"><div><div class="wname"><span role="img" class="wlight ${color}" aria-label="${desc}" title="${desc}"></span><strong>${esc(it.name||'Без названия')}</strong></div><small>ИНН ${inn}</small></div>
         <div><small class="wlabel">В чьих интересах</small>${client?`<strong>${esc(client)}</strong>`:'<span class="wtag warn">Указать клиента</span>'}${it.client?'<small>'+esc(it.projectLabel)+'</small>':''}</div>
@@ -2217,15 +2218,28 @@ function startMonitor(){
         }
       };
       const active=events.filter(e=>e.level&&!e.done).sort((a,b)=>Number(b.level==='red')-Number(a.level==='red')||Number(a.title.startsWith('Намерение'))-Number(b.title.startsWith('Намерение'))||b.date.localeCompare(a.date));
-      const other=events.filter(e=>!e.level||e.done);
+      const known=events.filter(e=>e.level&&e.done&&!e.resolved).sort((a,b)=>Number(b.level==='red')-Number(a.level==='red')||b.date.localeCompare(a.date));
+      const other=events.filter(e=>!e.level||e.resolved);
+      const primary=[...active,...known].find(e=>e.level==='red')||active[0]||known[0];
+      function changeRisk(e,restore){
+        const button=document.createElement('button');
+        button.type='button';button.className='btn bg2';
+        button.textContent=restore?'Вернуть риск':'Снять риск';
+        button.onclick=async()=>{
+          if(!restore&&!confirm('Это событие больше не влияет на статус контрагента? Оно останется в истории для обоих пользователей.'))return;
+          try{await privateRef('/watchRead/'+inn+'/resolved_'+e.id).set(restore?null:true)}
+          catch{err.textContent='Не удалось изменить статус риска'}
+        };
+        return button;
+      }
       function disclosure(key,title){
         const d=document.createElement('details');
         d.dataset.key=inn+key;d.open=opened.has(d.dataset.key);
         const summary=document.createElement('summary');summary.textContent=title;d.append(summary);return d;
       }
-      const group=disclosure('-events','События · '+active.length+' из '+events.length+(active.length?' — '+active[0].title:''));
+      const group=disclosure('-events','События · новых '+active.length+(primary?' — '+primary.title:''));
       group.className='wevents';
-      if(!active.length){
+      if(!active.length&&!known.length){
         const hint=document.createElement('small');
         hint.textContent=r.green?'Новых важных событий нет.':'В сохранённых данных новых важных событий нет. Проверка не завершена или устарела.';
         group.append(hint);
@@ -2236,11 +2250,17 @@ function startMonitor(){
         div.querySelector('button').onclick=async()=>{try{await privateRef('/watchRead/'+inn+'/'+event.id).set(true)}catch{err.textContent='Не удалось подтвердить событие'}};
         group.append(div);
       }
+      for(const e of known){
+        const div=document.createElement('div');div.className='wmsg '+(e.level==='red'?'danger':'warn');
+        div.innerHTML=`<strong>${e.level==='red'?'Критическое событие':'Требует внимания'} · Принято к сведению</strong><p>${esc(eventLine(e))}</p>`;
+        div.append(changeRisk(e,false));group.append(div);
+      }
       if(other.length){
-        const history=disclosure('-history','Остальные и просмотренные · '+other.length);
+        const history=disclosure('-history','История и прочие события · '+other.length);
         for(const e of other){
           const p=document.createElement('p');
-          p.textContent=(e.done?'Просмотрено · ':'')+eventLine(e);
+          p.textContent=(e.resolved?'Риск снят · ':'')+eventLine(e);
+          if(e.resolved)p.append(' ',changeRisk(e,true));
           history.append(p);
         }
         group.append(history);
