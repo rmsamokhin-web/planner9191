@@ -1,0 +1,22 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "tasks": {
+      ".read": "auth != null && auth.uid === 'REPLACE_OWNER_UID'",
+      ".write": "auth != null && auth.uid === 'REPLACE_OWNER_UID'"
+    },
+    "projs": {
+      ".read": "auth != null && auth.uid === 'REPLACE_OWNER_UID'",
+      ".write": "auth != null && auth.uid === 'REPLACE_OWNER_UID'"
+    },
+    "claims": {
+      ".read": "auth != null && auth.uid === 'REPLACE_OWNER_UID'",
+      ".write": "auth != null && auth.uid === 'REPLACE_OWNER_UID'"
+    },
+    "courts": {
+      ".read": "auth != null && auth.uid === 'REPLACE_OWNER_UID'",
+      ".write": "auth != null && auth.uid === 'REPLACE_OWNER_UID'"
+    }
+  }
+}
