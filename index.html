@@ -2108,7 +2108,7 @@ function startMonitor(){
   function classify(e){
     const s=String(e.text||'').toLowerCase().replace(/ё/g,'е').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ');
     const red=title=>({level:'red',title}),orange=title=>({level:'orange',title});
-    const notice=/намерени.{0,320}(банкрот|несостоятельн|обращ.{0,80}заявлен.{0,60}должник)|bankruptcyintent|intentiontobankrupt/.test(s);
+    const notice=/creditorintentiongotocourt|debtorintentiongotocourt|намерени.{0,320}(банкрот|несостоятельн|обращ.{0,80}заявлен.{0,60}должник)|bankruptcyintent|intentiontobankrupt/.test(s);
     const negative=/отказ.{0,35}введени.{0,55}наблюдени|введени.{0,50}наблюдени.{0,30}отказан|не введен.{0,35}наблюдени|наблюдени.{0,30}не введен|отмен.{0,55}введени.{0,45}наблюдени/.test(s);
     const positive=/(?:введен[аоы]?|вводится|ввести|ввел|введени[еяию])(?:\s+в\s+отношении\s+[^;·]{1,140}?)?\s+(?:процедур[а-я]*\s+)?(?:банкротства\s+)?[«"—:–-]*\s*наблюдени|наблюдени[ея]\s+(?:введен[ао]?|вводится)|introduc(?:e|tionof)supervision/.test(s);
     if(negative)return orange('Отказ или отмена · проверить судебный акт');
@@ -2125,11 +2125,21 @@ function startMonitor(){
     if(/ефрсб/.test(s)&&/судебн.{0,14}акт|решени.{0,12}суда|определени.{0,20}суда/.test(s))return orange('Судебный акт · проверить содержание');
     return {level:'',title:'Прочее'};
   }
-  function excerpt(text){
-    const value=text.replace(/\s+/g,' ');
-    const i=value.search(/намерени|банкрот|наблюдени|конкурсного производства|ликвидаци|недостоверност|кредиторов|взыскани|предстоящ|реструктуризаци|прекращени|несостоятельност|реализаци|оспаривани/i);
-    const start=Math.max(0,i-60);
-    return (start?'…':'')+value.slice(start,start+235)+(value.length>start+235?'…':'');
+  function eventLine(event){
+    const text=event.text;
+    const type=text.match(/ТипНаим\s*—\s*([^·]+)/i)?.[1]?.trim();
+    const court=text.match(/РешенСуда\s*—\s*([^·]+)/i)?.[1]||'';
+    const order=court.match(/(?:определени[еяюм]*|решени[еяюм]*|постановлени[еяюм]*)[^.;·]{0,160}?\sот\s+(\d{2}\.\d{2}\.\d{4})/i)?.[1];
+    const date=order||event.date.split('-').reverse().join('.')||text.match(/Дата\s*—\s*(\d{2}\.\d{2}\.\d{4})/)?.[1]||'Дата не указана';
+    let title=event.title;
+    if(title==='Введение наблюдения')title='Введена процедура наблюдения';
+    else if(/Намерение/.test(title)&&/намерение кредитора|CreditorIntentionGoToCourt/i.test(text))title='Намерение кредитора обратиться в суд с заявлением о банкротстве';
+    else if(/Намерение/.test(title)&&/намерение должника|DebtorIntentionGoToCourt/i.test(text))title='Намерение должника обратиться в суд с заявлением о банкротстве';
+    else if(type&&!/судебном акте/i.test(type))title=type;
+    else if(title==='Прочее'||title==='Требует внимания'){
+      title=text.match(/собрани[ея] кредиторов/i)?'Собрание кредиторов':text.match(/недостоверност/i)?'Недостоверные сведения':text.match(/лизинг/i)?'Лизинг':text.includes(' — ')?'Публикация':text;
+    }
+    return date+' · '+title;
   }
   const sources=[['fedresurs','Федресурс'],['bankruptcy-messages','ЕФРСБ']];
   const date=t=>new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -2198,20 +2208,7 @@ function startMonitor(){
       }
       for(const event of active){
         const div=document.createElement('div');div.className='wmsg '+(event.level==='red'?'danger':'warn');
-        const caseNo=event.text.match(/НомерДела\s*—\s*([^·]{1,60})/)?.[1]?.trim();
-        const source=event.text.match(/https:\/\/fedresurs\.ru\/bankruptmessage\/[a-f0-9-]{32,36}/i)?.[0];
-        const legal=event.text.split(/РешенСуда\s*—\s*/).pop();
-        const fragment=event.title==='Введение наблюдения'?legal.match(/(?:введен[ао]?|введение)\s+(?:процедур[а-я]*\s+)?наблюдени[ея]/i)?.[0]:null;
-        const label=[event.text.startsWith('ЕФРСБ')?'ЕФРСБ':'Федресурс',event.date&&event.date.split('-').reverse().join('.'),caseNo&&'Дело '+caseNo].filter(Boolean).join(' · ');
-        div.innerHTML=`<strong>${event.level==='red'?'🔴':'🟠'} ${esc(event.title)}</strong><small>${esc(label)}</small><p>${esc(fragment||excerpt(legal))}</p><button class="btn bg2">Принять к сведению</button>`;
-        if(source){
-          const link=document.createElement('a');link.href=source;link.target='_blank';link.rel='noopener noreferrer';
-          link.textContent='Открыть ЕФРСБ';link.style.marginLeft='12px';div.append(link);
-        }
-        if(fragment||excerpt(legal)!==event.text){
-          const full=disclosure('-full-'+event.id,'Полный текст записи');
-          const p=document.createElement('p');p.textContent=event.text;full.append(p);div.insertBefore(full,div.querySelector('button'));
-        }
+        div.innerHTML=`<strong>${event.level==='red'?'Критическое событие':'Требует внимания'}</strong><p>${esc(eventLine(event))}</p><button class="btn bg2">Принять к сведению</button>`;
         div.querySelector('button').onclick=async()=>{try{await privateRef('/watchRead/'+inn+'/'+event.id).set(true)}catch{err.textContent='Не удалось подтвердить событие'}};
         group.append(div);
       }
@@ -2219,7 +2216,7 @@ function startMonitor(){
         const history=disclosure('-history','Остальные и просмотренные · '+other.length);
         for(const e of other){
           const p=document.createElement('p');
-          p.textContent=(e.done?'Просмотрено · ':'')+(e.level==='red'?'🔴 '+e.title+' · ':e.level==='orange'?'🟠 '+e.title+' · ':'')+e.text;
+          p.textContent=(e.done?'Просмотрено · ':'')+eventLine(e);
           history.append(p);
         }
         group.append(history);
@@ -2228,6 +2225,13 @@ function startMonitor(){
       for(const [key,label] of sources){
         const rec=rep[key],p=document.createElement('p');
         p.textContent=label+' · '+(rec?date(rec.at)+' · '+({received:'получен ответ',partial:'неполная выдача',error:'ошибка'}[rec.status]||'нет данных'):'ожидается проверка');details.append(p);
+      }
+      for(const event of events){
+        const source=event.text.match(/https:\/\/(?:www\.)?fedresurs\.ru\/(?:bankruptmessage|sfacts|messages?)\/[a-f0-9-]{32,36}/i)?.[0];
+        if(!source)continue;
+        const p=document.createElement('p'),link=document.createElement('a');
+        link.href=source;link.target='_blank';link.rel='noopener noreferrer';
+        link.textContent=eventLine(event);p.append(link);details.append(p);
       }
       group.append(details);article.append(group);list.append(article);
     }
