@@ -383,6 +383,9 @@ select.fsel{font-size:13px;height:34px;padding:0 28px 0 10px;border-radius:8px;b
 </style>
 </head>
 <body>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
 <div id="root">
   <div class="loading"><div class="spinner"></div><span>Загрузка данных...</span></div>
@@ -473,23 +476,17 @@ function sdot(state){
 }
 
 /* REST helpers */
-async function fbGet(path){
-  const r=await fetch(FB+path+'.json');
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  return r.json();
+const sharedEmail = 'info@samokhin-legal.ru';
+const ownerUid = 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2';
+const webKey = 'AIzaSyBwIxcAbs-T7scZijDoOpD27jB7HTwXxP0';
+let plannerAuth, plannerDb;
+function privateRef(path){
+  if (!plannerAuth?.currentUser || plannerAuth.currentUser.uid !== ownerUid) throw Error('Нет доступа');
+  return plannerDb.ref(path);
 }
-async function fbPut(path,data){
-  const r=await fetch(FB+path+'.json',{
-    method:'PUT',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify(data)
-  });
-  if(!r.ok)throw new Error('HTTP '+r.status);
-}
-async function fbDel(path){
-  const r=await fetch(FB+path+'.json',{method:'DELETE'});
-  if(!r.ok)throw new Error('HTTP '+r.status);
-}
+async function fbGet(path){return (await privateRef(path).get()).val()}
+async function fbPut(path,data){await privateRef(path).set(data)}
+async function fbDel(path){await privateRef(path).remove()}
 
 async function dbSetTask(t){sdot('busy');try{await fbPut('/tasks/'+t.id,t);sdot('ok');}catch{sdot('err');}}
 async function dbDelTask(id){sdot('busy');try{await fbDel('/tasks/'+id);sdot('ok');}catch{sdot('err');}}
@@ -533,6 +530,7 @@ function mountApp(){
         Планировщик
       </div>
       <div class="vsw" id="vsw">
+        <button class="vb" onclick="lockPlanner()">Выйти</button>
         <button class="vb on" onclick="sw('matrix')"><span class="nv-ic">▦</span>Задачи</button>
         <button class="vb" onclick="sw('claims')"><span class="nv-ic">📨</span>Претензии/Запросы</button>
         <button class="vb" onclick="sw('courts')"><span class="nv-ic">⚖️</span>Суды</button>
@@ -1947,7 +1945,44 @@ function fallbackCopy(txt){
   document.body.removeChild(ta);
 }
 
-boot();
+async function lockPlanner(){
+  document.body.replaceChildren();
+  try { await plannerAuth.signOut() } finally { location.reload() }
+}
+function loginScreen(){
+  const root=document.getElementById('root');
+  root.innerHTML=`<form method="post" style="max-width:360px;margin:15vh auto;padding:24px;display:grid;gap:16px;background:var(--card);border-radius:16px">
+  <h2>Планировщик</h2>
+  <input name="password" type="password" autocomplete="current-password" required aria-label="Пароль" placeholder="Пароль" style="padding:12px">
+  <button class="btn bp" type="submit">Войти</button><div role="alert"></div></form>`;
+  const form=root.querySelector('form'), msg=form.querySelector('[role=alert]');
+  if(sharedEmail.startsWith('REPLACE_') || webKey.startsWith('REPLACE_') || ownerUid.startsWith('REPLACE_') || !window.firebase){
+    msg.textContent='Вход недоступен. Проверьте конфигурацию Firebase и подключение.';
+    form.querySelectorAll('input,button').forEach(el=>el.disabled=true);
+    form.onsubmit=e=>e.preventDefault();
+    return;
+  }
+  firebase.initializeApp({apiKey:webKey,authDomain:'task-manager-36512.firebaseapp.com',appId:'1:574562925582:web:580ef052a9739ba9cf905f',projectId:'task-manager-36512',databaseURL:FB});
+  plannerAuth=firebase.auth();
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const btn=form.querySelector('button');
+    btn.disabled=true;
+    msg.textContent='';
+    try{
+      await plannerAuth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+      const {user}=await plannerAuth.signInWithEmailAndPassword(sharedEmail,form.elements.password.value);
+      if(user.uid!==ownerUid){await plannerAuth.signOut();throw Error()}
+      plannerDb=firebase.database();
+      plannerAuth.onAuthStateChanged(u=>{if(!u || u.uid!==ownerUid) location.reload()});
+      await boot();
+    }catch{
+      msg.textContent='Вход не выполнен. Проверьте данные и соединение.';
+    }finally{form.elements.password.value='';btn.disabled=false}
+  };
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+loginScreen();
 </script>
 <script>
 if('serviceWorker' in navigator){

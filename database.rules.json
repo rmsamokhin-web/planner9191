@@ -1,0 +1,22 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "tasks": {
+      ".read": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'",
+      ".write": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'"
+    },
+    "projs": {
+      ".read": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'",
+      ".write": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'"
+    },
+    "claims": {
+      ".read": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'",
+      ".write": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'"
+    },
+    "courts": {
+      ".read": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'",
+      ".write": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'"
+    }
+  }
+}
