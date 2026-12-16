@@ -34,6 +34,15 @@
         },
         "$other": {
           ".validate": false
+        },
+        "projectId": {
+          ".validate": "newData.isString() && newData.val().length <= 180"
+        },
+        "client": {
+          ".validate": "newData.isString() && newData.val().length <= 180"
+        },
+        "projectLabel": {
+          ".validate": "newData.isString() && newData.val().length <= 180"
         }
       }
     },
