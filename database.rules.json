@@ -19,7 +19,7 @@
       ".write": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'"
     },
     "watchlist": {
-      ".read": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'",
+      ".read": "(auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2') || (auth != null && auth.uid === 'REPLACE_WORKER_UID')",
       ".write": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'",
       "$inn": {
         ".validate": "$inn.matches(/^([0-9]{10}|[0-9]{12})$/) && newData.hasChildren(['name','addedAt'])",
@@ -38,7 +38,8 @@
       }
     },
     "watchReports": {
-      ".read": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'"
+      ".read": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'",
+      ".write": "auth != null && auth.uid === 'REPLACE_WORKER_UID'"
     },
     "watchRead": {
       ".read": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'",
@@ -48,6 +49,10 @@
           ".validate": "newData.val() === true"
         }
       }
+    },
+    "watchQuota": {
+      ".read": "auth != null && auth.uid === 'REPLACE_WORKER_UID'",
+      ".write": "auth != null && auth.uid === 'REPLACE_WORKER_UID'"
     }
   }
 }
