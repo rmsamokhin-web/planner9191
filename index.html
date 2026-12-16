@@ -546,6 +546,7 @@ const ownerUid = 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2';
 const webKey = 'AIzaSyBwIxcAbs-T7scZijDoOpD27jB7HTwXxP0';
 let plannerAuth, plannerDb;
 function privateRef(path){
+  if(!unlockUntil||Date.now()>=unlockUntil){checkPlannerSession();throw Error('Сессия завершена')}
   if (!plannerAuth?.currentUser || plannerAuth.currentUser.uid !== ownerUid) throw Error('Нет доступа');
   return plannerDb.ref(path);
 }
@@ -2186,17 +2187,40 @@ function startMonitor(){
   if(location.hash==='#monitor')sw('watch');
   window.addEventListener('hashchange',()=>{if(location.hash==='#monitor')sw('watch');else if(view==='watch')sw('matrix')});
 }
+// Moscow 06:00 is 03:00 UTC. Use the original sign-in time, never token refresh time.
+let unlockUntil=0, closingPlanner=false, expiryAlarm;
+function sessionDeadline(start){
+  const day=86400000, reset=10800000;
+  return Math.min(start+day,(Math.floor((start-reset)/day)+1)*day+reset);
+}
+function checkPlannerSession(){
+  if(!unlockUntil||closingPlanner)return;
+  clearTimeout(expiryAlarm);
+  const remaining=unlockUntil-Date.now();
+  if(remaining<=0){void lockPlanner();return}
+  expiryAlarm=setTimeout(checkPlannerSession,Math.min(remaining,60000));
+}
+for(const ev of ['focus','pageshow','online'])window.addEventListener(ev,checkPlannerSession);
+document.addEventListener('visibilitychange',checkPlannerSession);
 async function lockPlanner(){
+  if(closingPlanner)return;
+  closingPlanner=true;unlockUntil=0;
+  clearTimeout(expiryAlarm);
   document.body.replaceChildren();
+  plannerDb?.goOffline();
   try { await plannerAuth.signOut() } finally { location.reload() }
 }
-function loginScreen(){
+async function loginScreen(){
   const root=document.getElementById('root');
   root.innerHTML=`<form method="post" style="max-width:360px;margin:15vh auto;padding:24px;display:grid;gap:16px;background:var(--card);border-radius:16px">
   <h2>Планировщик</h2>
+  <small style="color:var(--text-2)">Вход действует до ближайших 06:00 МСК.</small>
   <input name="password" type="password" autocomplete="current-password" required aria-label="Пароль" placeholder="Пароль" style="padding:12px">
   <button class="btn bp" type="submit">Войти</button><div role="alert"></div></form>`;
   const form=root.querySelector('form'), msg=form.querySelector('[role=alert]');
+  const btn=form.querySelector('button');
+  btn.disabled=true;
+  form.onsubmit=e=>e.preventDefault();
   if(sharedEmail.startsWith('REPLACE_') || webKey.startsWith('REPLACE_') || ownerUid.startsWith('REPLACE_') || !window.firebase){
     msg.textContent='Вход недоступен. Проверьте конфигурацию Firebase и подключение.';
     form.querySelectorAll('input,button').forEach(el=>el.disabled=true);
@@ -2205,22 +2229,51 @@ function loginScreen(){
   }
   firebase.initializeApp({apiKey:webKey,authDomain:'task-manager-36512.firebaseapp.com',appId:'1:574562925582:web:580ef052a9739ba9cf905f',projectId:'task-manager-36512',databaseURL:FB});
   plannerAuth=firebase.auth();
+  try{
+    await plannerAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+  }catch{
+    msg.textContent='Разрешите хранение данных сайта и обновите страницу.';
+    return;
+  }
   form.onsubmit=async e=>{
     e.preventDefault();
-    const btn=form.querySelector('button');
-    btn.disabled=true;
-    msg.textContent='';
+    if(btn.disabled)return;
+    btn.disabled=true;msg.textContent='';
     try{
-      await plannerAuth.setPersistence(firebase.auth.Auth.Persistence.NONE);
-      const {user}=await plannerAuth.signInWithEmailAndPassword(sharedEmail,form.elements.password.value);
-      if(user.uid!==ownerUid){await plannerAuth.signOut();throw Error()}
+      await plannerAuth.signInWithEmailAndPassword(sharedEmail,form.elements.password.value);
+    }catch{
+      msg.textContent='Вход не выполнен. Проверьте пароль и соединение.';
+      btn.disabled=false;
+    }finally{form.elements.password.value=''}
+  };
+  plannerAuth.onAuthStateChanged(async user=>{
+    if(closingPlanner)return;
+    if(!user){
+      if(unlockUntil){document.body.replaceChildren();location.reload();return}
+      btn.disabled=false;return;
+    }
+    btn.disabled=true;
+    try{
+      const token=await user.getIdTokenResult();
+      if(plannerAuth.currentUser!==user||closingPlanner)return;
+      const start=Number(token.claims.auth_time)*1000;
+      const deadline=sessionDeadline(start);
+      if(user.uid!==ownerUid||!Number.isFinite(deadline)||Date.now()>=deadline||start>Date.now()+60000){
+        await plannerAuth.signOut();
+        msg.textContent='Сессия завершена. Введите пароль снова.';
+        return;
+      }
+      unlockUntil=deadline;
+      checkPlannerSession();
+      if(closingPlanner)return;
       plannerDb=firebase.database();
-      plannerAuth.onAuthStateChanged(u=>{if(!u || u.uid!==ownerUid) location.reload()});
       await boot();
     }catch{
-      msg.textContent='Вход не выполнен. Проверьте данные и соединение.';
-    }finally{form.elements.password.value='';btn.disabled=false}
-  };
+      if(unlockUntil){void lockPlanner();return}
+      msg.textContent='Не удалось проверить вход. Обновите страницу или войдите снова.';
+      btn.disabled=false;
+    }
+  });
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 loginScreen();
