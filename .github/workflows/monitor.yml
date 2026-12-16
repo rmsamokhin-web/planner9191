@@ -5,6 +5,7 @@ on:
     paths: ['.github/workflows/monitor.yml', 'monitor/*.mjs']
   workflow_dispatch:
   schedule:
+    - cron: '1-56/5 * * * *'
     - cron: '17 4,7,10,13,16,19 * * *'
 permissions:
   contents: read
@@ -25,6 +26,7 @@ jobs:
       - name: Run daily queue
         run: node monitor/runtime.mjs
         env:
+          MANUAL_ONLY: ${{ github.event.schedule == '1-56/5 * * * *' }}
           CHECKO_API_KEY: ${{ secrets.CHECKO_API_KEY }}
           MONITOR_EMAIL: ${{ secrets.MONITOR_EMAIL }}
           MONITOR_PASSWORD: ${{ secrets.MONITOR_PASSWORD }}

@@ -25,3 +25,22 @@ assert.equal(calls,100);
 assert.equal(await runDaily({...opts,inns:['123456789012']}),0);
 await assert.rejects(runDaily({...opts,clock:()=>base+day,requestOne:async()=>({status:429})}),/429/);
 console.log('Queue tests passed');
+
+// Manual checks only touch the requested INN and count repeated checks against quota.
+{
+  const ids=list(60), id=ids[1], time=base+50000;
+  let state=reserve(null,ids.slice(0,49),base);
+  const req={[id]:time-1};
+  state=reserve(state,ids,time,req,true);
+  assert.deepEqual(state.selected,[id]);
+  assert.equal(Object.keys(state.history).length,50);
+  assert.deepEqual(reserve(state,ids,time+1,{[ids[55]]:time},true).selected,[]);
+  assert.deepEqual(reserve(state,ids,base+day,req,true).selected,[]);
+  assert.deepEqual(reserve(state,ids,base+day,{[ids[55]]:time},true).selected,[ids[55]]);
+  assert.deepEqual(reserve(null,ids,time,{},true).selected,[]);
+  let repeat=null;
+  for(let i=1;i<=53;i++){
+    repeat=reserve(repeat,ids,time+i,{[id]:time+i},true);
+    assert.deepEqual(repeat.selected,i<=50?[id]:[]);
+  }
+}

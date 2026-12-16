@@ -403,7 +403,7 @@ select.fsel{font-size:13px;height:34px;padding:0 28px 0 10px;border-radius:8px;b
 #watch .wtools>*{flex:1 1 152px}
 #watch .wtools input{flex:2 1 200px}
 #watch .wfoot{margin:12px 0 0}
-#watch .wrow{display:grid;align-items:center;grid-template-columns:1.25fr 1.1fr .9fr 1.2fr 95px;gap:14px;padding:14px 16px;overflow-wrap:anywhere}
+#watch .wrow{display:grid;align-items:center;grid-template-columns:1.25fr 1.1fr .9fr 1.2fr 190px;gap:14px;padding:14px 16px;overflow-wrap:anywhere}
 #watch .whead{color:var(--text-2);font-size:12px;font-weight:500}
 #watch article{border-top:1px solid var(--border)}
 #watch .wtag{display:inline-block;font-size:12px;border-radius:6px;padding:3px 7px;background:var(--purple-light);color:var(--purple-text)}
@@ -456,6 +456,10 @@ select.fsel{font-size:13px;height:34px;padding:0 28px 0 10px;border-radius:8px;b
 #watch .wevents details{margin:8px 0}
 #watch .wevents .wmsg{margin-inline:0}
 #watch .wevents .wmsg button{margin-top:8px}
+#watch .rowActions{display:flex;gap:6px;flex-wrap:wrap}
+#watch .rowActions button{padding:6px 10px;justify-content:center;flex:1}
+#watch .rowActions button:disabled{opacity:.68;cursor:wait}
+@media(max-width:1100px){#watch .rowActions{grid-column:1/-1;max-width:230px}}
 </style>
 </head>
 <body>
@@ -2096,7 +2100,7 @@ function startMonitor(){
     try{
       const result=await privateRef('/watchlist/'+inn).transaction(old=>{
         if(editing?JSON.stringify(old)!==initial:old!=null)return;
-        return remove?null:data;
+        return remove?null:(old?.refreshAt?{...data,refreshAt:old.refreshAt}:data);
       },undefined,false);
       if(!result.committed){err.textContent=editing?'Запись изменилась. Откройте её заново.':'Этот ИНН уже на контроле';return}
       closeForm();toast(remove?'Снято с контроля':'Сохранено');
@@ -2182,6 +2186,8 @@ function startMonitor(){
     for(const r of shown){
       const {inn,it,client,events,rep}=r;
       const article=document.createElement('article');
+      const completed=Math.min(...sources.map(([key])=>rep[key]?.at||0));
+      const waiting=it.refreshAt>completed;
       const color=r.red?'red':r.orange?'orange':r.green?'green':'pending';
       const desc={red:'Критические события',orange:'Требует внимания',green:'Нет новых важных событий',pending:'Нет полной актуальной проверки'}[color];
       const status=r.error||failed?'Проверить источник':r.pending||(!r.stamp||r.stamp<it.addedAt)?'В очереди':'Проверено';
@@ -2189,9 +2195,27 @@ function startMonitor(){
         <div><small class="wlabel">В чьих интересах</small>${client?`<strong>${esc(client)}</strong>`:'<span class="wtag warn">Указать клиента</span>'}${it.client?'<small>'+esc(it.projectLabel)+'</small>':''}</div>
         <div><small class="wlabel">Долг</small>${it.debt!=null?money(it.debt):'—'}</div>
         <div><span class="wtag ${r.error?'warn':''}">${status}</span><small>${r.stamp?date(r.stamp):''}</small></div>
-        <button class="btn bg2">Изменить</button></div>`;
+        <div class="rowActions"><button class="btn bg2">Изменить</button>
+        <button type="button" class="btn bg2 manual" ${waiting?'disabled':''} title="Федресурс и ЕФРСБ · 2 запроса из 100">${waiting?'В очереди':'Обновить'}</button></div></div>
+        ${waiting?'<small style="margin:0 16px 10px">Запрос от '+date(it.refreshAt)+' · ожидает обработки или свободного лимита</small>':''}`;
       article.querySelector('button').onclick=()=>{if(!busy)edit(inn)};
 
+      article.querySelector('.manual').onclick=async ev=>{
+        const button=ev.currentTarget;
+        button.disabled=true;
+        err.textContent='';
+        try{
+          if(!navigator.onLine)throw Error();
+          const res=await privateRef('/watchlist/'+inn).transaction(old=>{
+            if(!old||old.refreshAt>completed)return;
+            return {...old,refreshAt:firebase.database.ServerValue.TIMESTAMP};
+          },undefined,false);
+          toast(res.committed?'Проверка поставлена в очередь':'Запись уже обновляется или снята с контроля');
+        }catch{
+          button.disabled=false;
+          err.textContent='Не удалось запустить проверку. Проверьте соединение и правила Firebase.';
+        }
+      };
       const active=events.filter(e=>e.level&&!e.done).sort((a,b)=>Number(b.level==='red')-Number(a.level==='red')||Number(a.title.startsWith('Намерение'))-Number(b.title.startsWith('Намерение'))||b.date.localeCompare(a.date));
       const other=events.filter(e=>!e.level||e.done);
       function disclosure(key,title){

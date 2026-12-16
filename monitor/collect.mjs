@@ -4,9 +4,12 @@ import { runDaily } from './queue.mjs';
 // db is a restricted Firebase REST adapter. The browser never runs this module.
 // decode must validate the provider's JSON and return {events:[{id,text}],more:boolean}.
 // No provider payload, key, or URL is written to client-visible paths.
-export async function collect({db,key,decode,fetchImpl=fetch,clock=Date.now}){
+export async function collect({db,key,decode,fetchImpl=fetch,clock=Date.now,manualOnly=process.env.MANUAL_ONLY==="true"}){
   if (!key || typeof decode !== 'function') throw Error('Missing Checko configuration');
-  const inns=Object.keys((await db.ref('watchlist').get()).val() || {});
+  const list=(await db.ref('watchlist').get()).val() || {};
+  const inns=Object.keys(list);
+  const requests=Object.fromEntries(inns.map(inn=>[inn,list[inn]?.refreshAt]));
+  if(manualOnly&&!Object.values(requests).some(Number.isSafeInteger))return 0;
   let failed=false;
   const log=(...args)=>{if(process.env.CHECKO_API_KEY)console.log(...args)};
   const reports=db.ref('watchReports');
@@ -39,7 +42,7 @@ export async function collect({db,key,decode,fetchImpl=fetch,clock=Date.now}){
     log(source,status,code??(status==='error'?'network':200));
     if(status==='error')failed=true;
   }
-  const count=await runDaily({quotaRef:db.ref('watchQuota'),inns,requestOne,save,clock});
+  const count=await runDaily({quotaRef:db.ref('watchQuota'),inns,requests,manualOnly,requestOne,save,clock});
   if(count)await reports.child('lastRun').set(clock());
   if(failed)log('::warning::Incomplete provider checks. Review planner statuses.');
   return count;
