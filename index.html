@@ -445,6 +445,17 @@ select.fsel{font-size:13px;height:34px;padding:0 28px 0 10px;border-radius:8px;b
 #watchBtn .wmarks .orange{background:#ed8c18;color:#351c00}
 #watchBtn{flex-wrap:wrap;white-space:normal}
 #watchBtn .wtitle{flex:1;min-width:0}
+#watch .wname{display:flex;align-items:baseline;gap:8px}
+#watch .wlight{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none;box-shadow:0 0 0 3px var(--bg)}
+#watch .wlight.red{background:#d73243}
+#watch .wlight.orange{background:#ed8c18}
+#watch .wlight.green{background:#169665}
+#watch .wlight.pending{border:2px solid var(--text-3)}
+#watch .wevents>summary{width:fit-content;padding:4px 0;font-weight:500}
+#watch .wevents[open]>summary{margin-bottom:10px}
+#watch .wevents details{margin:8px 0}
+#watch .wevents .wmsg{margin-inline:0}
+#watch .wevents .wmsg button{margin-top:8px}
 </style>
 </head>
 <body>
@@ -2035,7 +2046,7 @@ function startMonitor(){
     <div role="alert"></div>
     <div class="wtools"><input type="search" aria-label="Поиск" placeholder="Поиск по ИНН, должнику или клиенту">
     <select aria-label="Клиент" id="wclient"></select>
-    <select aria-label="События" id="wrisk"><option value="">Все контрагенты</option><option value="red">🔴 Критические</option><option value="orange">🟠 Требуют внимания</option><option value="missing">Без клиента</option><option value="error">Проверить источник</option></select></div>
+    <select aria-label="События" id="wrisk"><option value="">Все контрагенты</option><option value="red">🔴 Критические</option><option value="orange">🟠 Требуют внимания</option><option value="green">🟢 Нет новых важных событий</option><option value="missing">Без клиента</option><option value="error">Проверить источник</option></select></div>
     <div class="wbox"><div class="wrow whead"><span>Контрагент</span><span>В чьих интересах</span><span>Долг</span><span>Состояние проверки</span><span></span></div><section></section></div>`;
   const form=$('form'),f=form.elements,err=$('[role=alert]'),money=n=>n.toLocaleString('ru-RU',{style:'currency',currency:'RUB',minimumFractionDigits:0});
   let items={},reports={},read={},ready=false,failed=false,editing='',initial='',busy=false;
@@ -2094,11 +2105,25 @@ function startMonitor(){
   }
   form.onsubmit=e=>{e.preventDefault();save(false)};
   $('#wremove').onclick=()=>{if(editing&&confirm('Снять с контроля ИНН '+editing+'?'))save(true)};
-  function risk(e){
-    const s=String(e.text||'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ');
-    if(/принят.{0,80}заявлен.{0,110}банкрот|заявлен.{0,90}признани.{0,70}банкрот|введено наблюдение|начал.{0,35}процедур.{0,40}банкрот|открыти.{0,60}реестра требований|намерени.{0,220}банкрот|признан.{0,120}банкрот|введени.{0,90}(наблюдени|реализаци.{0,15}имуществ|реструктуризаци|финансового оздоровления|внешнего управления)|открыти.{0,60}конкурсного производства|начал.{0,35}внесудебного банкротства|предстоящ.{0,25}исключени|решени.{0,60}ликвидаци|начал.{0,30}ликвидаци|прекращени.{0,30}деятельности.{0,35}предпринимател|срок.{0,30}предъявления требований кредиторов/.test(s))return 'red';
-    if(/недостоверност.{0,25}сведени|признак.{0,30}несостоятельност|недостаточност.{0,15}имуществ|невозможност.{0,15}взыскани|оспаривани.{0,15}сдел|прекращени.{0,50}делу о банкротстве|собрани.{0,12}кредиторов|торг.{0,35}имуществ.{0,20}должник/.test(s))return 'orange';
-    return '';
+  function classify(e){
+    const s=String(e.text||'').toLowerCase().replace(/ё/g,'е').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ');
+    const red=title=>({level:'red',title}),orange=title=>({level:'orange',title});
+    const notice=/намерени.{0,320}(банкрот|несостоятельн|обращ.{0,80}заявлен.{0,60}должник)|bankruptcyintent|intentiontobankrupt/.test(s);
+    const negative=/отказ.{0,35}введени.{0,55}наблюдени|введени.{0,50}наблюдени.{0,30}отказан|не введен.{0,35}наблюдени|наблюдени.{0,30}не введен|отмен.{0,55}введени.{0,45}наблюдени/.test(s);
+    const positive=/(?:введен[аоы]?|вводится|ввести|ввел|введени[еяию])(?:\s+в\s+отношении\s+[^;·]{1,140}?)?\s+(?:процедур[а-я]*\s+)?(?:банкротства\s+)?[«"—:–-]*\s*наблюдени|наблюдени[ея]\s+(?:введен[ао]?|вводится)|introduc(?:e|tionof)supervision/.test(s);
+    if(negative)return orange('Отказ или отмена · проверить судебный акт');
+    if(/завершени.{0,25}наблюдени|прекращени.{0,60}делу о банкротстве/.test(s))return orange('Завершение процедуры · проверить судебный акт');
+    if(/открыт[а-я]*.{0,30}конкурсн.{0,12}производств/.test(s))return red('Конкурсное производство');
+    if(positive&&!/ходатайств.{0,40}о введении наблюдения|вопрос.{0,20}о введении наблюдения|просит ввести наблюдение/.test(s))return red('Введение наблюдения');
+    if(notice)return red('Намерение обратиться с заявлением о банкротстве');
+    if(/наблюдени[еяию]|временног[оа] управляющ|временн[ыо]м управляющ/.test(s)&&/ефрсб|банкрот|арбитражн|процедур|временн.{1,5} управляющ/.test(s))return orange('Упоминание наблюдения · проверить судебный акт');
+    if(/принят.{0,80}заявлен.{0,110}банкрот|заявлен.{0,90}признани.{0,70}банкрот/.test(s))return red('Заявление о банкротстве');
+    if(/начал.{0,35}процедур.{0,40}банкрот|признан.{0,120}банкрот|введен.{0,90}(реализаци.{0,15}имуществ|реструктуризаци|финансового оздоровления|внешнего управления)|начал.{0,35}внесудебного банкротства/.test(s))return red('Процедура банкротства');
+    if(/открыти.{0,60}реестра требований|срок.{0,30}предъявления требований кредиторов/.test(s))return red('Требования кредиторов');
+    if(/предстоящ.{0,25}исключени|решени.{0,60}ликвидаци|начал.{0,30}ликвидаци|прекращени.{0,30}деятельности.{0,35}предпринимател/.test(s))return red('Ликвидация или прекращение деятельности');
+    if(/недостоверност.{0,25}сведени|признак.{0,30}несостоятельност|недостаточност.{0,15}имуществ|невозможност.{0,15}взыскани|оспаривани.{0,15}сдел|собрани.{0,12}кредиторов|торг.{0,35}имуществ.{0,20}должник/.test(s))return orange('Требует внимания');
+    if(/ефрсб/.test(s)&&/судебн.{0,14}акт|решени.{0,12}суда|определени.{0,20}суда/.test(s))return orange('Судебный акт · проверить содержание');
+    return {level:'',title:'Прочее'};
   }
   function excerpt(text){
     const value=text.replace(/\s+/g,' ');
@@ -2114,14 +2139,15 @@ function startMonitor(){
     const counts={red:0,orange:0};
     const rows=ids.map(inn=>{
       const it=items[inn],client=clientOf(it),rep=reports[inn]||{};
-      const events=Object.entries(rep.events||{}).map(([id,e])=>({id,text:String(e.text||''),level:risk(e),done:!!read[inn]?.[id]}));
+      const events=Object.entries(rep.events||{}).map(([id,e])=>({id,text:String(e.text||''),...classify(e),date:String(e.text||'').match(/Дата\s*—\s*(\d{4}-\d{2}-\d{2})/)?.[1]||'',done:!!read[inn]?.[id]}));
       const active=events.filter(e=>e.level&&!e.done);
       active.forEach(e=>counts[e.level]++);
       const red=active.some(e=>e.level==='red'),orange=active.some(e=>e.level==='orange');
       const checks=sources.map(([k])=>rep[k]);
       const pending=checks.some(x=>!x),times=checks.filter(Boolean).map(x=>x.at);
       const error=checks.some(x=>x&&(x.status!=='received'||Date.now()-x.at>overdue))||pending&&Date.now()-it.addedAt>overdue;
-      return {it,inn,client,events,red,orange,error,missing:!client,pending,rep,stamp:times.length?Math.min(...times):0};
+      const green=!red&&!orange&&!error&&!pending&&!failed&&checks.every(x=>Number.isFinite(x.at)&&x.at>=it.addedAt);
+      return {it,inn,client,events,red,orange,error,green,missing:!client,pending,rep,stamp:times.length?Math.min(...times):0};
     });
     const badge=document.querySelector('#watchBtn .wmarks');
     badge.innerHTML=['red','orange'].map(k=>counts[k]?`<b class="${k}" title="${k==='red'?'Критические':'Требуют внимания'}">${counts[k]}</b>`:'').join('');
@@ -2146,28 +2172,64 @@ function startMonitor(){
     for(const r of shown){
       const {inn,it,client,events,rep}=r;
       const article=document.createElement('article');
-      const status=r.error?'Проверить источник':r.pending?'В очереди':'Проверено';
-      article.innerHTML=`<div class="wrow"><div><strong>${esc(it.name||'Без названия')}</strong><small>ИНН ${inn}</small></div>
+      const color=r.red?'red':r.orange?'orange':r.green?'green':'pending';
+      const desc={red:'Критические события',orange:'Требует внимания',green:'Нет новых важных событий',pending:'Нет полной актуальной проверки'}[color];
+      const status=r.error||failed?'Проверить источник':r.pending||(!r.stamp||r.stamp<it.addedAt)?'В очереди':'Проверено';
+      article.innerHTML=`<div class="wrow"><div><div class="wname"><span role="img" class="wlight ${color}" aria-label="${desc}" title="${desc}"></span><strong>${esc(it.name||'Без названия')}</strong></div><small>ИНН ${inn}</small></div>
         <div><small class="wlabel">В чьих интересах</small>${client?`<strong>${esc(client)}</strong>`:'<span class="wtag warn">Указать клиента</span>'}${it.client?'<small>'+esc(it.projectLabel)+'</small>':''}</div>
         <div><small class="wlabel">Долг</small>${it.debt!=null?money(it.debt):'—'}</div>
         <div><span class="wtag ${r.error?'warn':''}">${status}</span><small>${r.stamp?date(r.stamp):''}</small></div>
         <button class="btn bg2">Изменить</button></div>`;
       article.querySelector('button').onclick=()=>{if(!busy)edit(inn)};
-      for(const event of events.filter(e=>e.level&&!e.done).sort((a,b)=>Number(b.level==='red')-Number(a.level==='red'))){
-        const div=document.createElement('div');div.className='wmsg '+(event.level==='red'?'danger':'warn');
-        div.style.marginInline='14px';
-        div.innerHTML=`<strong>${event.level==='red'?'Критическое событие':'Требует внимания'}</strong><p>${esc(excerpt(event.text))}</p><button class="btn bg2">Принять к сведению</button>`;
-        div.querySelector('button').onclick=async()=>{try{await privateRef('/watchRead/'+inn+'/'+event.id).set(true)}catch{err.textContent='Не удалось подтвердить событие'}};
-        article.append(div);
+
+      const active=events.filter(e=>e.level&&!e.done).sort((a,b)=>Number(b.level==='red')-Number(a.level==='red')||Number(a.title.startsWith('Намерение'))-Number(b.title.startsWith('Намерение'))||b.date.localeCompare(a.date));
+      const other=events.filter(e=>!e.level||e.done);
+      function disclosure(key,title){
+        const d=document.createElement('details');
+        d.dataset.key=inn+key;d.open=opened.has(d.dataset.key);
+        const summary=document.createElement('summary');summary.textContent=title;d.append(summary);return d;
       }
-      const details=document.createElement('details');details.dataset.key=inn;details.open=opened.has(inn);
-      details.innerHTML='<summary>Источники и история</summary>';
+      const group=disclosure('-events','События · '+active.length+' из '+events.length+(active.length?' — '+active[0].title:''));
+      group.className='wevents';
+      if(!active.length){
+        const hint=document.createElement('small');
+        hint.textContent=r.green?'Новых важных событий нет.':'В сохранённых данных новых важных событий нет. Проверка не завершена или устарела.';
+        group.append(hint);
+      }
+      for(const event of active){
+        const div=document.createElement('div');div.className='wmsg '+(event.level==='red'?'danger':'warn');
+        const caseNo=event.text.match(/НомерДела\s*—\s*([^·]{1,60})/)?.[1]?.trim();
+        const source=event.text.match(/https:\/\/fedresurs\.ru\/bankruptmessage\/[a-f0-9-]{32,36}/i)?.[0];
+        const legal=event.text.split(/РешенСуда\s*—\s*/).pop();
+        const fragment=event.title==='Введение наблюдения'?legal.match(/(?:введен[ао]?|введение)\s+(?:процедур[а-я]*\s+)?наблюдени[ея]/i)?.[0]:null;
+        const label=[event.text.startsWith('ЕФРСБ')?'ЕФРСБ':'Федресурс',event.date&&event.date.split('-').reverse().join('.'),caseNo&&'Дело '+caseNo].filter(Boolean).join(' · ');
+        div.innerHTML=`<strong>${event.level==='red'?'🔴':'🟠'} ${esc(event.title)}</strong><small>${esc(label)}</small><p>${esc(fragment||excerpt(legal))}</p><button class="btn bg2">Принять к сведению</button>`;
+        if(source){
+          const link=document.createElement('a');link.href=source;link.target='_blank';link.rel='noopener noreferrer';
+          link.textContent='Открыть ЕФРСБ';link.style.marginLeft='12px';div.append(link);
+        }
+        if(fragment||excerpt(legal)!==event.text){
+          const full=disclosure('-full-'+event.id,'Полный текст записи');
+          const p=document.createElement('p');p.textContent=event.text;full.append(p);div.insertBefore(full,div.querySelector('button'));
+        }
+        div.querySelector('button').onclick=async()=>{try{await privateRef('/watchRead/'+inn+'/'+event.id).set(true)}catch{err.textContent='Не удалось подтвердить событие'}};
+        group.append(div);
+      }
+      if(other.length){
+        const history=disclosure('-history','Остальные и просмотренные · '+other.length);
+        for(const e of other){
+          const p=document.createElement('p');
+          p.textContent=(e.done?'Просмотрено · ':'')+(e.level==='red'?'🔴 '+e.title+' · ':e.level==='orange'?'🟠 '+e.title+' · ':'')+e.text;
+          history.append(p);
+        }
+        group.append(history);
+      }
+      const details=disclosure('-sources','Состояние источников');
       for(const [key,label] of sources){
         const rec=rep[key],p=document.createElement('p');
         p.textContent=label+' · '+(rec?date(rec.at)+' · '+({received:'получен ответ',partial:'неполная выдача',error:'ошибка'}[rec.status]||'нет данных'):'ожидается проверка');details.append(p);
       }
-      for(const event of events){const p=document.createElement('p');p.textContent=(event.done?'Просмотрено · ':'')+event.text;details.append(p)}
-      article.append(details);list.append(article);
+      group.append(details);article.append(group);list.append(article);
     }
   }
   $('input[type=search]').oninput=renderWatch;$('#wclient').onchange=renderWatch;$('#wrisk').onchange=renderWatch;
