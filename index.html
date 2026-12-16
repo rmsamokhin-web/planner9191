@@ -2188,7 +2188,19 @@ function startMonitor(){
       const {inn,it,client,events,rep}=r;
       const article=document.createElement('article');
       const completed=Math.min(...sources.map(([key])=>rep[key]?.at||0));
-      const waiting=it.refreshAt>completed;
+      const pendingRequest=it.refreshAt>completed;
+      const snapshot=reports.dispatch||{};
+      const started=snapshot.started?.[inn]||0;
+      const inProgress=started>=it.refreshAt&&pendingRequest;
+      const interrupted=inProgress&&Date.now()-started>13*60000;
+      const waiting=pendingRequest&&!interrupted;
+      const blocked=waiting&&!inProgress&&snapshot.freeAt>Date.now();
+      const elapsed=Math.max(0,Math.floor((Date.now()-it.refreshAt)/60000));
+      const manualStatus=interrupted?'Проверка прервалась. Можно повторить.':
+        blocked?'Суточный лимит занят. Ближайшее освобождение двух запросов · '+date(snapshot.freeAt):
+        inProgress?'Заявка принята в обработку. Ожидаем ответы источников.':
+        'Ожидает запуска GitHub Actions'+(elapsed?' · '+elapsed+' мин':'');
+      const shortcut=waiting&&!blocked&&!inProgress?'<a style="color:var(--purple);text-decoration:underline" target="_blank" rel="noopener noreferrer" href="https://github.com/rmsamokhin-web/planner9191/actions/workflows/monitor.yml">Открыть GitHub Actions</a> → Run workflow → main → Run workflow':'';
       const color=r.red?'red':r.orange?'orange':r.green?'green':'pending';
       const desc={red:'Критические события',orange:'Требует внимания',green:'Нет активных рисков',pending:'Нет полной актуальной проверки'}[color];
       const status=r.error||failed?'Проверить источник':r.pending||(!r.stamp||r.stamp<it.addedAt)?'В очереди':'Проверено';
@@ -2197,8 +2209,8 @@ function startMonitor(){
         <div><small class="wlabel">Долг</small>${it.debt!=null?money(it.debt):'—'}</div>
         <div><span class="wtag ${r.error?'warn':''}">${status}</span><small>${r.stamp?date(r.stamp):''}</small></div>
         <div class="rowActions"><button class="btn bg2">Изменить</button>
-        <button type="button" class="btn bg2 manual" ${waiting?'disabled':''} title="Федресурс и ЕФРСБ · 2 запроса из 100">${waiting?'В очереди':'Обновить'}</button></div></div>
-        ${waiting?'<small style="margin:0 16px 10px">Запрос от '+date(it.refreshAt)+' · ожидает обработки или свободного лимита</small>':''}`;
+        <button type="button" class="btn bg2 manual" ${waiting?'disabled':''} title="Федресурс и ЕФРСБ · 2 запроса из 100">${waiting?(blocked?'Лимит':inProgress?'Проверяю…':'В очереди'):'Обновить'}</button></div></div>
+        ${pendingRequest?'<small style="margin:0 16px 10px">Запрос от '+date(it.refreshAt)+' · '+manualStatus+(shortcut?'<br>'+shortcut:'')+'</small>':''}`;
       article.querySelector('button').onclick=()=>{if(!busy)edit(inn)};
 
       article.querySelector('.manual').onclick=async ev=>{
@@ -2208,7 +2220,7 @@ function startMonitor(){
         try{
           if(!navigator.onLine)throw Error();
           const res=await privateRef('/watchlist/'+inn).transaction(old=>{
-            if(!old||old.refreshAt>completed)return;
+            if(!old||old.refreshAt>completed&&(!interrupted||old.refreshAt!==it.refreshAt))return;
             return {...old,refreshAt:firebase.database.ServerValue.TIMESTAMP};
           },undefined,false);
           toast(res.committed?'Проверка поставлена в очередь':'Запись уже обновляется или снята с контроля');
@@ -2282,6 +2294,10 @@ function startMonitor(){
   }
   $('input[type=search]').oninput=renderWatch;$('#wclient').onchange=renderWatch;$('#wrisk').onchange=renderWatch;
   root.refresh=renderWatch;
+  setInterval(()=>{
+    if(!root.hidden&&!document.hidden&&root.isConnected&&!root.querySelector('section')?.contains(document.activeElement)
+      &&Object.entries(items).some(([inn,it])=>it.refreshAt>Math.min(...sources.map(([key])=>reports[inn]?.[key]?.at||0))))renderWatch();
+  },30000);
   badgeReset();
   function badgeReset(){
     document.getElementById('watchBtn').addEventListener('click',()=>{

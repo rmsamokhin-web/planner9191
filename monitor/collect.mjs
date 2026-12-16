@@ -4,7 +4,7 @@ import { runDaily } from './queue.mjs';
 // db is a restricted Firebase REST adapter. The browser never runs this module.
 // decode must validate the provider's JSON and return {events:[{id,text}],more:boolean}.
 // No provider payload, key, or URL is written to client-visible paths.
-export async function collect({db,key,decode,fetchImpl=fetch,clock=Date.now,manualOnly=process.env.MANUAL_ONLY==="true"}){
+export async function collect({db,key,decode,fetchImpl=fetch,clock=Date.now,manualOnly=(process.env.MANUAL_ONLY==="true"||process.env.GITHUB_EVENT_NAME==="workflow_dispatch")}){
   if (!key || typeof decode !== 'function') throw Error('Missing Checko configuration');
   const list=(await db.ref('watchlist').get()).val() || {};
   const inns=Object.keys(list);
@@ -42,7 +42,26 @@ export async function collect({db,key,decode,fetchImpl=fetch,clock=Date.now,manu
     log(source,status,code??(status==='error'?'network':200));
     if(status==='error')failed=true;
   }
-  const count=await runDaily({quotaRef:db.ref('watchQuota'),inns,requests,manualOnly,requestOne,save,clock});
+  // Publish only reservation timestamps, never credentials or Checko payloads.
+  const quotaRef={async transaction(fn){
+    const result=await db.ref('watchQuota').transaction(fn);
+    if(!result.committed)return result;
+    const {history={},selected=[]}=result.snapshot.val();
+    const now=clock();
+    const times=Object.values(history).filter(t=>now-t<86400000);
+    const started={};
+    for(const inn of inns){
+      if(requests[inn]&&history[inn]>=requests[inn])started[inn]=history[inn];
+    }
+    const blocked=inns.some(inn=>requests[inn]&&requests[inn]<=now&&!started[inn]);
+    if(selected.length||blocked){
+      const summary={at:now,started,freeAt:times.length>=50?Math.min(...times)+86400000:0};
+      try{await reports.child('dispatch').set(summary)}
+      catch{log('Could not update queue status')}
+    }
+    return result;
+  }};
+  const count=await runDaily({quotaRef,inns,requests,manualOnly,requestOne,save,clock});
   if(count)await reports.child('lastRun').set(clock());
   if(failed)log('::warning::Incomplete provider checks. Review planner statuses.');
   return count;
