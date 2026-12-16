@@ -511,6 +511,7 @@ async function boot(){
     claims=qd?Object.values(qd):[];
     await initOrdIfNeeded();
     mountApp();
+    startMonitor();
   }catch(e){
     document.getElementById('root').innerHTML=`<div class="errbanner">
       <b>Не удалось подключиться к базе данных.</b><br>
@@ -530,6 +531,7 @@ function mountApp(){
         Планировщик
       </div>
       <div class="vsw" id="vsw">
+        <button class="vb" id="watchBtn" type="button">Контрагенты</button>
         <button class="vb" onclick="lockPlanner()">Выйти</button>
         <button class="vb on" onclick="sw('matrix')"><span class="nv-ic">▦</span>Задачи</button>
         <button class="vb" onclick="sw('claims')"><span class="nv-ic">📨</span>Претензии/Запросы</button>
@@ -870,7 +872,7 @@ function cH(t,mode,qkey){
 function sw(v){
   view=v;
   if(v!=='matrix'){_execFilter=null;}
-  document.querySelectorAll('.vb').forEach((b,i)=>b.classList.toggle('on',['matrix','claims','courts','list','projects','done'][i]===v));
+  document.querySelectorAll('.vb[onclick^="sw("]').forEach((b,i)=>b.classList.toggle('on',['matrix','claims','courts','list','projects','done'][i]===v));
   document.getElementById('vc').style.display=v==='courts'?'block':'none';
   document.getElementById('vcl').style.display=v==='claims'?'block':'none';
   document.getElementById('vm').style.display=v==='matrix'?'grid':'none';
@@ -1945,6 +1947,108 @@ function fallbackCopy(txt){
   document.body.removeChild(ta);
 }
 
+function startMonitor(){
+  const dialog=document.createElement('dialog');
+  dialog.id='watch';
+  dialog.innerHTML=`<style>
+  #watch{margin:auto;width:min(820px,96vw);max-height:90dvh;border:1px solid var(--border);border-radius:18px;padding:22px;background:var(--card-bg);color:var(--text);font:14px/1.5 system-ui}
+  #watch::backdrop{background:#12112a88}
+  #watch header,#watch form,#watch article{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between}
+  #watch article{border-top:1px solid var(--border);padding:14px 0;overflow-wrap:anywhere}
+  #watch article div{flex:1;min-width:160px}
+  #watch input{min-width:0;flex:1 1 155px;background:var(--bg);color:inherit;border:1px solid var(--border);border-radius:8px;padding:10px}
+  #watch p{margin:12px 0;color:var(--text-2)}
+  #watch aside{background:var(--amber-bg);color:var(--amber-tx);padding:10px;border-radius:8px;margin:12px 0}
+  #watch [role=alert]{color:var(--red-tx);background:var(--red-bg)}
+  #watch small{display:block;color:var(--text-2)}
+  </style>
+  <header><h2>Контрагенты</h2><button class="btn" type="button">Закрыть</button></header>
+  <p></p><aside>Загрузка…</aside>
+  <form><input required name="inn" maxlength="12" inputmode="numeric" placeholder="ИНН" aria-label="ИНН">
+  <input name="titleText" maxlength="160" placeholder="Название или ФИО" aria-label="Название или ФИО">
+  <input name="debt" type="number" step=".01" min="0" max="999999999999" placeholder="Долг, ₽" aria-label="Долг в рублях">
+  <button class="btn bp" disabled>Добавить</button></form>
+  <p role="alert"></p><section></section>`;
+  document.body.append(dialog);
+  const el=s=>dialog.querySelector(s), form=el('form'), error=el('[role=alert]'), btn=document.getElementById('watchBtn');
+  btn.onclick=()=>dialog.showModal();
+  el('header button').onclick=()=>dialog.close();
+  let items={}, reports={}, acknowledgements={}, ready=false, failed=false;
+  const money=n=>n.toLocaleString('ru-RU',{style:'currency',currency:'RUB'});
+  function render(){
+    const ids=Object.keys(items).filter(x=>/^([0-9]{10}|[0-9]{12})$/.test(x)).sort();
+    const count=ids.length;
+    const days=Math.ceil(count/50);
+    el('p').textContent=count+' на контроле · 100 запросов в сутки · '+(days>1?'полный обход примерно за '+days+' дн.':'до одной проверки в день');
+    const list=el('section');
+    list.replaceChildren();
+    let alerts=0;
+    for(const inn of ids){
+      const item=items[inn], report=reports[inn]||{};
+      const row=document.createElement('article');
+      const info=document.createElement('div');
+      const name=document.createElement('strong');
+      name.textContent=item.name||inn;
+      info.append(name);
+      const note=document.createElement('small');
+      note.textContent='ИНН '+inn+(typeof item.debt==='number'?' · '+money(item.debt):'');
+      info.append(note);
+      for(const [key,label] of [['fedresurs','Федресурс'],['bankruptcy-messages','ЕФРСБ']]){
+        const rec=report[key], line=document.createElement('small');
+        line.textContent=label+' · '+(rec?new Date(rec.at).toLocaleString('ru-RU')+' · '+({received:'получен ответ',partial:'неполная выдача',error:'ошибка'}[rec.status]||'нет данных'):'ещё не проверено');
+        info.append(line);
+      }
+      const remove=document.createElement('button');
+      remove.className='btn'; remove.textContent='Снять с контроля';
+      remove.onclick=async()=>{
+        if(!confirm('Снять с контроля ИНН '+inn+'?'))return;
+        try{await privateRef('/watchlist/'+inn).remove()}catch{error.textContent='Не удалось удалить запись'}
+      };
+      row.append(info,remove);
+      for(const [id,event] of Object.entries(report.events||{})){
+        const box=document.createElement('aside');
+        box.style.width='100%';
+        box.textContent=String(event.text||'Публикация');
+        if(!acknowledgements[inn]?.[id]){
+          alerts++;
+          const ack=document.createElement('button');
+          ack.className='btn';ack.textContent='Принять к сведению';
+          ack.onclick=async()=>{try{await privateRef('/watchRead/'+inn+'/'+id).set(true)}catch{error.textContent='Не удалось подтвердить событие'}};
+          box.append(' ',ack);
+        }else box.append(' · Просмотрено');
+        row.append(box);
+      }
+      list.append(row);
+    }
+    btn.textContent='Контрагенты'+(alerts?' • '+alerts:'');
+    const last=reports.lastRun;
+    el('aside').textContent=failed?'Данные недоступны. Проверьте права Firebase.':!ready?'Загрузка…':!last?'Автопроверки пока не подтверждены. Нет отчёта о запуске.':(Date.now()-last>36*3600000?'Проверка просрочена. ':'')+'Последний запуск '+new Date(last).toLocaleString('ru-RU');
+    el('form button').disabled=!ready||failed;
+  }
+  function valid(inn){
+    const sum=w=>w.reduce((s,n,i)=>s+n*Number(inn[i]),0)%11%10;
+    return !/^0+$/.test(inn)&&(/^\d{10}$/.test(inn)?sum([2,4,10,3,5,9,4,6,8])===+inn[9]:
+      /^\d{12}$/.test(inn)&&sum([7,2,4,10,3,5,9,4,6,8])===+inn[10]&&sum([3,7,2,4,10,3,5,9,4,6,8])===+inn[11]);
+  }
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(!ready||failed)return;
+    const f=form.elements,inn=f.inn.value.trim();
+    error.textContent='';
+    if(!valid(inn)){error.textContent='Проверьте ИНН и контрольные цифры';return}
+    const data={name:f.titleText.value.trim(),addedAt:Date.now()};
+    if(f.debt.value)data.debt=Number(f.debt.value);
+    try{
+      const res=await privateRef('/watchlist/'+inn).transaction(old=>old==null?data:undefined,undefined,false);
+      if(!res.committed){error.textContent='Этот ИНН уже на контроле';return}
+      form.reset();
+    }catch{error.textContent='Не удалось сохранить запись'}
+  };
+  function denied(){failed=true;render()}
+  privateRef('/watchlist').on('value',snap=>{items=snap.val()||{};ready=true;render()},denied);
+  privateRef('/watchRead').on('value',snap=>{acknowledgements=snap.val()||{};render()},denied);
+  privateRef('/watchReports').on('value',snap=>{reports=snap.val()||{};render()},denied);
+}
 async function lockPlanner(){
   document.body.replaceChildren();
   try { await plannerAuth.signOut() } finally { location.reload() }
