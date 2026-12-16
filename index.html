@@ -476,9 +476,9 @@ function sdot(state){
 }
 
 /* REST helpers */
-const sharedEmail = 'REPLACE_SHARED_EMAIL';
-const ownerUid = 'REPLACE_OWNER_UID';
-const webKey = 'REPLACE_WEB_API_KEY';
+const sharedEmail = 'info@samokhin-legal.ru';
+const ownerUid = 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2';
+const webKey = 'AIzaSyBwIxcAbs-T7scZijDoOpD27jB7HTwXxP0';
 let plannerAuth, plannerDb;
 function privateRef(path){
   if (!plannerAuth?.currentUser || plannerAuth.currentUser.uid !== ownerUid) throw Error('Нет доступа');
@@ -1962,7 +1962,7 @@ function loginScreen(){
     form.onsubmit=e=>e.preventDefault();
     return;
   }
-  firebase.initializeApp({apiKey:webKey,projectId:'task-manager-36512',databaseURL:FB});
+  firebase.initializeApp({apiKey:webKey,authDomain:'task-manager-36512.firebaseapp.com',appId:'1:574562925582:web:580ef052a9739ba9cf905f',projectId:'task-manager-36512',databaseURL:FB});
   plannerAuth=firebase.auth();
   form.onsubmit=async e=>{
     e.preventDefault();
