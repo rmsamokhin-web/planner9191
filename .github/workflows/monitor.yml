@@ -1,5 +1,8 @@
 name: Monitor counterparties
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/monitor.yml']
   workflow_dispatch:
   schedule:
     - cron: '17 4,7,10,13,16,19 * * *'
