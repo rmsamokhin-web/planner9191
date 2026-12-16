@@ -380,6 +380,71 @@ select.fsel{font-size:13px;height:34px;padding:0 28px 0 10px;border-radius:8px;b
   [data-layout="side"] .hdr-sw{margin-left:10px}
   [data-layout="side"] .mainw{max-width:none;padding:0}
 }
+
+.vsw{flex-wrap:wrap;max-width:100%}
+#watch{font-size:14px;line-height:1.48;color:var(--text);min-width:0}
+#watch [hidden]{display:none!important}
+#watch header,#watch .wtools,#watch .wfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+#watch header{justify-content:space-between}
+#watch h1{font-size:24px;letter-spacing:-.6px}
+#watch h2{font-size:17px}
+#watch .btn{min-height:34px}
+#watch small,#watch .muted{display:block;color:var(--text-2);font-size:12px}
+#watch .wstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+#watch .wstats>div,#watch form,#watch .wbox{border:1px solid var(--border);border-radius:13px;background:var(--card-bg)}
+#watch .wstats>div{padding:14px 18px}
+#watch .wstats b{font-size:21px;font-weight:600;display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#watch .wstats div:first-child b{color:var(--purple)}
+#watch form{padding:18px;margin-bottom:18px}
+#watch .wfields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;margin:12px 0}
+#watch label{font-size:12px;color:var(--text-2);min-width:0}
+#watch input,#watch select{padding:9px 10px;background:var(--card-bg);border-radius:8px;color:var(--text);border:1px solid var(--border);width:100%;font-size:14px;font-family:inherit;min-width:0;height:38px}
+#watch label>*{margin-top:5px}
+#watch .wtools>*{flex:1 1 152px}
+#watch .wtools input{flex:2 1 200px}
+#watch .wfoot{margin:12px 0 0}
+#watch .wrow{display:grid;align-items:center;grid-template-columns:1.25fr 1.1fr .9fr 1.2fr 95px;gap:14px;padding:14px 16px;overflow-wrap:anywhere}
+#watch .whead{color:var(--text-2);font-size:12px;font-weight:500}
+#watch article{border-top:1px solid var(--border)}
+#watch .wtag{display:inline-block;font-size:12px;border-radius:6px;padding:3px 7px;background:var(--purple-light);color:var(--purple-text)}
+#watch .warn{background:var(--amber-bg);color:var(--amber-tx)}
+#watch .danger,#watch [role=alert]:not(:empty){background:var(--red-bg);color:var(--red-tx)}
+#watch .wmsg,#watch [role=alert]:not(:empty){padding:10px 12px;border-radius:8px;margin:0 0 12px;overflow-wrap:anywhere}
+#watch details{margin:0 16px 12px;overflow-wrap:anywhere;font-size:13px}
+#watch summary{cursor:pointer;color:var(--purple)}
+#watch details p{padding:8px 0;border-bottom:1px solid var(--border)}
+#watch .wblank{padding:32px;text-align:center;color:var(--text-2)}
+#watch .wrow .wlabel{display:none}
+#watchBtn b:not(:empty){background:var(--red-tx);color:var(--red-bg);border-radius:10px;padding:1px 6px}
+@media(max-width:980px){
+ #watch .whead{display:none}
+ #watch .wrow{grid-template-columns:1fr 1fr;align-items:start}
+ #watch .wrow .wlabel{display:block}
+ #watch .wstats{gap:6px}
+ #watch .wstats>div{padding:10px}
+ #watch .wstats b{font-size:17px}
+ #watch article:first-of-type{border:0}
+}
+@media(max-width:520px){
+ #watch .wstats{grid-template-columns:1fr 1fr}
+ #watch .wstats>div:last-child{grid-column:span 2}
+ #watch .wtools>*{flex-basis:100%}
+ #watch .wrow{padding:12px;gap:10px}
+ #watch h1{font-size:21px}
+}
+
+#watchBtn .wtitle{overflow-wrap:anywhere}
+#watchBtn .wmarks:not(:empty){flex-shrink:0}
+#watch .wmsg p{margin:5px 0 9px}
+#watch article .wmsg{font-size:13px}
+#watch .wrow strong{font-weight:600}
+
+#watchBtn .wmarks{display:inline-flex;gap:4px;vertical-align:middle}
+#watchBtn .wmarks b{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;font-size:12px;color:white}
+#watchBtn .wmarks .red{background:#bf263d}
+#watchBtn .wmarks .orange{background:#ed8c18;color:#351c00}
+#watchBtn{flex-wrap:wrap;white-space:normal}
+#watchBtn .wtitle{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -531,7 +596,6 @@ function mountApp(){
         Планировщик
       </div>
       <div class="vsw" id="vsw">
-        <button class="vb" id="watchBtn" type="button">Контрагенты</button>
         <button class="vb" onclick="lockPlanner()">Выйти</button>
         <button class="vb on" onclick="sw('matrix')"><span class="nv-ic">▦</span>Задачи</button>
         <button class="vb" onclick="sw('claims')"><span class="nv-ic">📨</span>Претензии/Запросы</button>
@@ -539,6 +603,7 @@ function mountApp(){
         <button class="vb" onclick="sw('list')"><span class="nv-ic">☰</span>Список (по клиентам)</button>
         <button class="vb" onclick="sw('projects')"><span class="nv-ic">🗂</span>Проекты</button>
         <button class="vb" onclick="sw('done')"><span class="nv-ic">✓</span>Выполненные</button>
+        <button class="vb" id="watchBtn" onclick="sw('watch')"><span class="nv-ic">◎</span><span class="wtitle">Мониторинг контрагентов</span> <span class="wmarks"></span></button>
       </div>
       <div class="stats" id="sbar"></div>
       <div class="hdr-sw">
@@ -564,7 +629,7 @@ function mountApp(){
       </div>
       <div id="vcl" style="display:none"></div>
       <div id="vc" style="display:none"></div>
-      <div id="vm" class="grid"></div>
+      <div id="watch" hidden></div><div id="vm" class="grid"></div>
       <div id="vl" style="display:none"></div>
       <div id="vp" style="display:none"></div>
       <div id="vd" style="display:none"></div>
@@ -870,9 +935,14 @@ function cH(t,mode,qkey){
 }
 
 function sw(v){
+  const w=document.getElementById('watch');
+  w.hidden=v!=='watch';
+  document.querySelector('.mainw>.toolbar').style.display=w.hidden?'':'none';
+  if(!w.hidden){w.refresh?.();if(location.hash!=='#monitor')history.pushState(null,'','#monitor')}
+  else if(location.hash==='#monitor')history.pushState(null,'',location.pathname+location.search);
   view=v;
   if(v!=='matrix'){_execFilter=null;}
-  document.querySelectorAll('.vb[onclick^="sw("]').forEach((b,i)=>b.classList.toggle('on',['matrix','claims','courts','list','projects','done'][i]===v));
+  document.querySelectorAll('.vb[onclick^="sw("]').forEach((b,i)=>b.classList.toggle('on',['matrix','claims','courts','list','projects','done','watch'][i]===v));
   document.getElementById('vc').style.display=v==='courts'?'block':'none';
   document.getElementById('vcl').style.display=v==='claims'?'block':'none';
   document.getElementById('vm').style.display=v==='matrix'?'grid':'none';
@@ -1948,106 +2018,173 @@ function fallbackCopy(txt){
 }
 
 function startMonitor(){
-  const dialog=document.createElement('dialog');
-  dialog.id='watch';
-  dialog.innerHTML=`<style>
-  #watch{margin:auto;width:min(820px,96vw);max-height:90dvh;border:1px solid var(--border);border-radius:18px;padding:22px;background:var(--card-bg);color:var(--text);font:14px/1.5 system-ui}
-  #watch::backdrop{background:#12112a88}
-  #watch header,#watch form,#watch article{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between}
-  #watch article{border-top:1px solid var(--border);padding:14px 0;overflow-wrap:anywhere}
-  #watch article div{flex:1;min-width:160px}
-  #watch input{min-width:0;flex:1 1 155px;background:var(--bg);color:inherit;border:1px solid var(--border);border-radius:8px;padding:10px}
-  #watch p{margin:12px 0;color:var(--text-2)}
-  #watch aside{background:var(--amber-bg);color:var(--amber-tx);padding:10px;border-radius:8px;margin:12px 0}
-  #watch [role=alert]{color:var(--red-tx);background:var(--red-bg)}
-  #watch small{display:block;color:var(--text-2)}
-  </style>
-  <header><h2>Контрагенты</h2><button class="btn" type="button">Закрыть</button></header>
-  <p></p><aside>Загрузка…</aside>
-  <form><input required name="inn" maxlength="12" inputmode="numeric" placeholder="ИНН" aria-label="ИНН">
-  <input name="titleText" maxlength="160" placeholder="Название или ФИО" aria-label="Название или ФИО">
-  <input name="debt" type="number" step=".01" min="0" max="999999999999" placeholder="Долг, ₽" aria-label="Долг в рублях">
-  <button class="btn bp" disabled>Добавить</button></form>
-  <p role="alert"></p><section></section>`;
-  document.body.append(dialog);
-  const el=s=>dialog.querySelector(s), form=el('form'), error=el('[role=alert]'), btn=document.getElementById('watchBtn');
-  btn.onclick=()=>dialog.showModal();
-  el('header button').onclick=()=>dialog.close();
-  let items={}, reports={}, acknowledgements={}, ready=false, failed=false;
-  const money=n=>n.toLocaleString('ru-RU',{style:'currency',currency:'RUB'});
-  function render(){
-    const ids=Object.keys(items).filter(x=>/^([0-9]{10}|[0-9]{12})$/.test(x)).sort();
-    const count=ids.length;
-    const days=Math.ceil(count/50);
-    el('p').textContent=count+' на контроле · 100 запросов в сутки · '+(days>1?'полный обход примерно за '+days+' дн.':'до одной проверки в день');
-    const list=el('section');
-    list.replaceChildren();
-    let alerts=0;
-    for(const inn of ids){
-      const item=items[inn], report=reports[inn]||{};
-      const row=document.createElement('article');
-      const info=document.createElement('div');
-      const name=document.createElement('strong');
-      name.textContent=item.name||inn;
-      info.append(name);
-      const note=document.createElement('small');
-      note.textContent='ИНН '+inn+(typeof item.debt==='number'?' · '+money(item.debt):'');
-      info.append(note);
-      for(const [key,label] of [['fedresurs','Федресурс'],['bankruptcy-messages','ЕФРСБ']]){
-        const rec=report[key], line=document.createElement('small');
-        line.textContent=label+' · '+(rec?new Date(rec.at).toLocaleString('ru-RU')+' · '+({received:'получен ответ',partial:'неполная выдача',error:'ошибка'}[rec.status]||'нет данных'):'ещё не проверено');
-        info.append(line);
-      }
-      const remove=document.createElement('button');
-      remove.className='btn'; remove.textContent='Снять с контроля';
-      remove.onclick=async()=>{
-        if(!confirm('Снять с контроля ИНН '+inn+'?'))return;
-        try{await privateRef('/watchlist/'+inn).remove()}catch{error.textContent='Не удалось удалить запись'}
-      };
-      row.append(info,remove);
-      for(const [id,event] of Object.entries(report.events||{})){
-        const box=document.createElement('aside');
-        box.style.width='100%';
-        box.textContent=String(event.text||'Публикация');
-        if(!acknowledgements[inn]?.[id]){
-          alerts++;
-          const ack=document.createElement('button');
-          ack.className='btn';ack.textContent='Принять к сведению';
-          ack.onclick=async()=>{try{await privateRef('/watchRead/'+inn+'/'+id).set(true)}catch{error.textContent='Не удалось подтвердить событие'}};
-          box.append(' ',ack);
-        }else box.append(' · Просмотрено');
-        row.append(box);
-      }
-      list.append(row);
-    }
-    btn.textContent='Контрагенты'+(alerts?' • '+alerts:'');
-    const last=reports.lastRun;
-    el('aside').textContent=failed?'Данные недоступны. Проверьте права Firebase.':!ready?'Загрузка…':!last?'Автопроверки пока не подтверждены. Нет отчёта о запуске.':(Date.now()-last>36*3600000?'Проверка просрочена. ':'')+'Последний запуск '+new Date(last).toLocaleString('ru-RU');
-    el('form button').disabled=!ready||failed;
+  const root=document.getElementById('watch'), $=s=>root.querySelector(s);
+  root.innerHTML=`<header><div><h1>Мониторинг контрагентов</h1><small id="wtime"></small></div>
+    <button class="btn bp" id="wadd" disabled>+ Добавить</button></header>
+    <div class="wstats"></div>
+    <div id="wstate" class="warn wmsg" hidden></div>
+    <form hidden><h2></h2><div class="wfields">
+    <label>ИНН<input name="inn" maxlength="12" inputmode="numeric" required placeholder="10 или 12 цифр"></label>
+    <label>Контрагент<input name="company" maxlength="160" placeholder="Название или ФИО"></label>
+    <label>Долг, ₽<input type="number" step=".01" name="debt" min="0" max="999999999999" placeholder="Не указан"></label>
+    <label>В чьих интересах<select name="project" required></select></label>
+    <label id="wmanual">Уточните клиента<input name="client" maxlength="180" placeholder="ФИО или название"></label></div>
+    <div class="wfoot"><button class="btn bp" type="submit">Сохранить</button><button type="button" class="btn bg2" id="wcancel">Отмена</button>
+    <button class="btn danger" style="margin-left:auto" type="button" id="wremove">Снять с контроля</button></div></form>
+    <div role="alert"></div>
+    <div class="wtools"><input type="search" aria-label="Поиск" placeholder="Поиск по ИНН, должнику или клиенту">
+    <select aria-label="Клиент" id="wclient"></select>
+    <select aria-label="События" id="wrisk"><option value="">Все контрагенты</option><option value="red">🔴 Критические</option><option value="orange">🟠 Требуют внимания</option><option value="missing">Без клиента</option><option value="error">Проверить источник</option></select></div>
+    <div class="wbox"><div class="wrow whead"><span>Контрагент</span><span>В чьих интересах</span><span>Долг</span><span>Состояние проверки</span><span></span></div><section></section></div>`;
+  const form=$('form'),f=form.elements,err=$('[role=alert]'),money=n=>n.toLocaleString('ru-RU',{style:'currency',currency:'RUB',minimumFractionDigits:0});
+  let items={},reports={},read={},ready=false,failed=false,editing='',initial='',busy=false;
+  const manual=s=>/^(?:иное|другое|прочее|физ(?:ическ(?:ое|ие|их))?\.?\s*лиц[оа]?|фл)(?:$|[\s.,(])/i.test(s.trim());
+  const project=id=>projs.find(p=>String(p.id)===id);
+  function clientOf(it){return it.client||project(it.projectId)?.name||it.projectLabel||''}
+  function fields(){
+    const id=f.project.value;
+    const needed=!!(editing&&items[editing]?.client&&items[editing].projectId===id&&!project(id))||id==='@person'||id==='@other'||manual(project(id)?.name||'');
+    $('#wmanual').hidden=!needed;
+    f.client.required=needed;
   }
+  f.project.onchange=fields;
+  function edit(inn=''){
+    const it=items[inn]||{};
+    editing=inn;initial=JSON.stringify(it);form.reset();err.textContent='';
+    f.inn.value=inn;f.inn.readOnly=!!inn;f.company.value=it.name||'';f.debt.value=it.debt??'';
+    f.project.replaceChildren(new Option('Выберите проект',''));
+    for(const p of projs)f.project.add(new Option(p.name,String(p.id)));
+    f.project.add(new Option('Физическое лицо — вручную','@person'));
+    f.project.add(new Option('Иное — вручную','@other'));
+    if(it.projectId&&!project(it.projectId)&&!['@person','@other'].includes(it.projectId))f.project.add(new Option(it.projectLabel+' (архив)',it.projectId));
+    f.project.value=it.projectId||'';f.client.value=it.client||'';
+    fields();$('#wremove').hidden=!inn;
+    $('h2').textContent=inn?'Изменить карточку':'Новый контрагент';
+    form.hidden=false;form.scrollIntoView({block:'nearest'});(inn?f.project:f.inn).focus();
+  }
+  function closeForm(){form.hidden=true;editing='';err.textContent=''}
+  $('#wadd').onclick=()=>edit();$('#wcancel').onclick=closeForm;
   function valid(inn){
     const sum=w=>w.reduce((s,n,i)=>s+n*Number(inn[i]),0)%11%10;
     return !/^0+$/.test(inn)&&(/^\d{10}$/.test(inn)?sum([2,4,10,3,5,9,4,6,8])===+inn[9]:
       /^\d{12}$/.test(inn)&&sum([7,2,4,10,3,5,9,4,6,8])===+inn[10]&&sum([3,7,2,4,10,3,5,9,4,6,8])===+inn[11]);
   }
-  form.onsubmit=async e=>{
-    e.preventDefault();
-    if(!ready||failed)return;
-    const f=form.elements,inn=f.inn.value.trim();
-    error.textContent='';
-    if(!valid(inn)){error.textContent='Проверьте ИНН и контрольные цифры';return}
-    const data={name:f.titleText.value.trim(),addedAt:Date.now()};
+  async function save(remove){
+    if(busy||failed||!ready)return;
+    const inn=editing||f.inn.value.trim(),id=f.project.value;
+    err.textContent='';
+    if(!valid(inn)){err.textContent='Проверьте ИНН и контрольные цифры';return}
+    const data={name:f.company.value.trim(),addedAt:items[inn]?.addedAt||Date.now(),projectId:id,projectLabel:project(id)?.name||({'@person':'Физическое лицо','@other':'Иное'})[id]||items[inn]?.projectLabel||''};
+    if(!$('#wmanual').hidden){
+      data.client=f.client.value.trim();
+      if(!remove&&!data.client){err.textContent='Укажите, в чьих интересах ведётся мониторинг';return}
+    }
     if(f.debt.value)data.debt=Number(f.debt.value);
+    busy=true;form.inert=true;$('#wadd').disabled=true;
     try{
-      const res=await privateRef('/watchlist/'+inn).transaction(old=>old==null?data:undefined,undefined,false);
-      if(!res.committed){error.textContent='Этот ИНН уже на контроле';return}
-      form.reset();
-    }catch{error.textContent='Не удалось сохранить запись'}
-  };
-  function denied(){failed=true;render()}
-  privateRef('/watchlist').on('value',snap=>{items=snap.val()||{};ready=true;render()},denied);
-  privateRef('/watchRead').on('value',snap=>{acknowledgements=snap.val()||{};render()},denied);
-  privateRef('/watchReports').on('value',snap=>{reports=snap.val()||{};render()},denied);
+      const result=await privateRef('/watchlist/'+inn).transaction(old=>{
+        if(editing?JSON.stringify(old)!==initial:old!=null)return;
+        return remove?null:data;
+      },undefined,false);
+      if(!result.committed){err.textContent=editing?'Запись изменилась. Откройте её заново.':'Этот ИНН уже на контроле';return}
+      closeForm();toast(remove?'Снято с контроля':'Сохранено');
+    }catch{err.textContent='Запись не сохранена. Проверьте соединение и правила Firebase.'}
+    finally{busy=false;form.inert=false;$('#wadd').disabled=failed}
+  }
+  form.onsubmit=e=>{e.preventDefault();save(false)};
+  $('#wremove').onclick=()=>{if(editing&&confirm('Снять с контроля ИНН '+editing+'?'))save(true)};
+  function risk(e){
+    const s=String(e.text||'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ');
+    if(/принят.{0,80}заявлен.{0,110}банкрот|заявлен.{0,90}признани.{0,70}банкрот|введено наблюдение|начал.{0,35}процедур.{0,40}банкрот|открыти.{0,60}реестра требований|намерени.{0,220}банкрот|признан.{0,120}банкрот|введени.{0,90}(наблюдени|реализаци.{0,15}имуществ|реструктуризаци|финансового оздоровления|внешнего управления)|открыти.{0,60}конкурсного производства|начал.{0,35}внесудебного банкротства|предстоящ.{0,25}исключени|решени.{0,60}ликвидаци|начал.{0,30}ликвидаци|прекращени.{0,30}деятельности.{0,35}предпринимател|срок.{0,30}предъявления требований кредиторов/.test(s))return 'red';
+    if(/недостоверност.{0,25}сведени|признак.{0,30}несостоятельност|недостаточност.{0,15}имуществ|невозможност.{0,15}взыскани|оспаривани.{0,15}сдел|прекращени.{0,50}делу о банкротстве|собрани.{0,12}кредиторов|торг.{0,35}имуществ.{0,20}должник/.test(s))return 'orange';
+    return '';
+  }
+  function excerpt(text){
+    const value=text.replace(/\s+/g,' ');
+    const i=value.search(/намерени|банкрот|наблюдени|конкурсного производства|ликвидаци|недостоверност|кредиторов|взыскани|предстоящ|реструктуризаци|прекращени|несостоятельност|реализаци|оспаривани/i);
+    const start=Math.max(0,i-60);
+    return (start?'…':'')+value.slice(start,start+235)+(value.length>start+235?'…':'');
+  }
+  const sources=[['fedresurs','Федресурс'],['bankruptcy-messages','ЕФРСБ']];
+  const date=t=>new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+  function renderWatch(){
+    const ids=Object.keys(items).filter(x=>/^(\d{10}|\d{12})$/.test(x));
+    const overdue=Math.max(36,Math.ceil(ids.length/50)*24+12)*3600000;
+    const counts={red:0,orange:0};
+    const rows=ids.map(inn=>{
+      const it=items[inn],client=clientOf(it),rep=reports[inn]||{};
+      const events=Object.entries(rep.events||{}).map(([id,e])=>({id,text:String(e.text||''),level:risk(e),done:!!read[inn]?.[id]}));
+      const active=events.filter(e=>e.level&&!e.done);
+      active.forEach(e=>counts[e.level]++);
+      const red=active.some(e=>e.level==='red'),orange=active.some(e=>e.level==='orange');
+      const checks=sources.map(([k])=>rep[k]);
+      const pending=checks.some(x=>!x),times=checks.filter(Boolean).map(x=>x.at);
+      const error=checks.some(x=>x&&(x.status!=='received'||Date.now()-x.at>overdue))||pending&&Date.now()-it.addedAt>overdue;
+      return {it,inn,client,events,red,orange,error,missing:!client,pending,rep,stamp:times.length?Math.min(...times):0};
+    });
+    const badge=document.querySelector('#watchBtn .wmarks');
+    badge.innerHTML=['red','orange'].map(k=>counts[k]?`<b class="${k}" title="${k==='red'?'Критические':'Требуют внимания'}">${counts[k]}</b>`:'').join('');
+    const filter=$('#wclient'),prior=filter.value;
+    filter.replaceChildren(new Option('Все клиенты',''));
+    for(const name of [...new Set(rows.map(r=>r.client).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru')))filter.add(new Option(name,name));
+    filter.value=prior;if(filter.selectedIndex<0)filter.selectedIndex=0;
+    const query=$('input[type=search]').value.trim().toLowerCase(),level=$('#wrisk').value;
+    const shown=rows.filter(r=>(!filter.value||r.client===filter.value)&&(!level||r[level])&&[r.client,r.inn,r.it.name,r.it.projectLabel].join(' ').toLowerCase().includes(query));
+    const rank=r=>r.red?0:r.orange?1:r.error?2:3;
+    shown.sort((a,b)=>rank(a)-rank(b)||a.it.name.localeCompare(b.it.name,'ru'));
+    const sum=shown.reduce((n,r)=>n+(r.it.debt||0),0);
+    $('.wstats').innerHTML=`<div><small>На контроле</small><b>${shown.length===ids.length?ids.length:shown.length+' из '+ids.length}</b></div><div><small>С важными событиями</small><b>${shown.filter(r=>r.red||r.orange).length}</b></div><div><small>Сумма долгов</small><b>${shown.some(r=>r.it.debt!=null)?money(sum):'—'}</b></div>`;
+    $('#wtime').textContent=reports.lastRun?'Последний запуск · '+date(reports.lastRun):'Федресурс и ЕФРСБ · ожидается проверка';
+    const state=$('#wstate');
+    state.textContent=failed?'Не удалось загрузить данные. Проверьте права Firebase.':!ready?'Загрузка…':rows.some(r=>r.error)?'Есть неполные или просроченные проверки. Выберите «Проверить источник».':'';
+    state.hidden=!state.textContent;
+    $('#wadd').disabled=!ready||failed||busy;
+    const list=$('section'),opened=new Set([...list.querySelectorAll('details[open]')].map(d=>d.dataset.key));
+    list.replaceChildren();
+    if(!shown.length)list.innerHTML='<div class="wblank">'+(!ready?'Загрузка…':ids.length?'Нет совпадений':'Добавьте первого контрагента по ИНН')+'</div>';
+    for(const r of shown){
+      const {inn,it,client,events,rep}=r;
+      const article=document.createElement('article');
+      const status=r.error?'Проверить источник':r.pending?'В очереди':'Проверено';
+      article.innerHTML=`<div class="wrow"><div><strong>${esc(it.name||'Без названия')}</strong><small>ИНН ${inn}</small></div>
+        <div><small class="wlabel">В чьих интересах</small>${client?`<strong>${esc(client)}</strong>`:'<span class="wtag warn">Указать клиента</span>'}${it.client?'<small>'+esc(it.projectLabel)+'</small>':''}</div>
+        <div><small class="wlabel">Долг</small>${it.debt!=null?money(it.debt):'—'}</div>
+        <div><span class="wtag ${r.error?'warn':''}">${status}</span><small>${r.stamp?date(r.stamp):''}</small></div>
+        <button class="btn bg2">Изменить</button></div>`;
+      article.querySelector('button').onclick=()=>{if(!busy)edit(inn)};
+      for(const event of events.filter(e=>e.level&&!e.done).sort((a,b)=>Number(b.level==='red')-Number(a.level==='red'))){
+        const div=document.createElement('div');div.className='wmsg '+(event.level==='red'?'danger':'warn');
+        div.style.marginInline='14px';
+        div.innerHTML=`<strong>${event.level==='red'?'Критическое событие':'Требует внимания'}</strong><p>${esc(excerpt(event.text))}</p><button class="btn bg2">Принять к сведению</button>`;
+        div.querySelector('button').onclick=async()=>{try{await privateRef('/watchRead/'+inn+'/'+event.id).set(true)}catch{err.textContent='Не удалось подтвердить событие'}};
+        article.append(div);
+      }
+      const details=document.createElement('details');details.dataset.key=inn;details.open=opened.has(inn);
+      details.innerHTML='<summary>Источники и история</summary>';
+      for(const [key,label] of sources){
+        const rec=rep[key],p=document.createElement('p');
+        p.textContent=label+' · '+(rec?date(rec.at)+' · '+({received:'получен ответ',partial:'неполная выдача',error:'ошибка'}[rec.status]||'нет данных'):'ожидается проверка');details.append(p);
+      }
+      for(const event of events){const p=document.createElement('p');p.textContent=(event.done?'Просмотрено · ':'')+event.text;details.append(p)}
+      article.append(details);list.append(article);
+    }
+  }
+  $('input[type=search]').oninput=renderWatch;$('#wclient').onchange=renderWatch;$('#wrisk').onchange=renderWatch;
+  root.refresh=renderWatch;
+  badgeReset();
+  function badgeReset(){
+    document.getElementById('watchBtn').addEventListener('click',()=>{
+      if($('.wtools input').value||$('#wclient').value||$('#wrisk').value){
+        $('.wtools input').value='';$('#wclient').value='';$('#wrisk').value='';renderWatch();
+      }
+    });
+  }
+  function denied(){failed=true;renderWatch()}
+  privateRef('/watchlist').on('value',snap=>{items=snap.val()||{};ready=true;renderWatch()},denied);
+  privateRef('/watchRead').on('value',snap=>{read=snap.val()||{};renderWatch()},denied);
+  privateRef('/watchReports').on('value',snap=>{reports=snap.val()||{};renderWatch()},denied);
+  if(location.hash==='#monitor')sw('watch');
+  window.addEventListener('hashchange',()=>{if(location.hash==='#monitor')sw('watch');else if(view==='watch')sw('matrix')});
 }
 async function lockPlanner(){
   document.body.replaceChildren();
