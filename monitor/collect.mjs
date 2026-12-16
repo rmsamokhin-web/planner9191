@@ -7,7 +7,8 @@ import { runDaily } from './queue.mjs';
 export async function collect({db,key,decode,fetchImpl=fetch,clock=Date.now}){
   if (!key || typeof decode !== 'function') throw Error('Missing Checko configuration');
   const inns=Object.keys((await db.ref('watchlist').get()).val() || {});
-  let invalid=false;
+  let failed=false;
+  const log=(...args)=>{console.log(...args)};
   const reports=db.ref('watchReports');
   async function requestOne({inn,source}){
     await new Promise(resolve=>setTimeout(resolve,80));
@@ -17,8 +18,13 @@ export async function collect({db,key,decode,fetchImpl=fetch,clock=Date.now}){
     const res=await fetchImpl(url,{redirect:'error',signal:AbortSignal.timeout(12000)});
     if(res.status!==200)return {status:res.status};
     let parsed;
-    try{parsed=decode(source,await res.json(),inn)}
-    catch{invalid=true;return {status:422}}
+    let body;
+    try{body=await res.json();parsed=decode(source,body,inn)}
+    catch{
+      const d=body?.data;
+      log(source,'format',body?.meta?.status==='ok',Array.isArray(d),Array.isArray(d?.Записи),typeof d?.ЗапВсего,typeof d?.СтрТекущ);
+      return {status:422}
+    }
     if(typeof parsed.more!=='boolean'||!Array.isArray(parsed.events)||
       parsed.events.some(e=>!e.id||typeof e.text!=='string'||!e.text.trim()))throw Error('Invalid response');
     return {status:200,data:parsed.events,more:parsed.more};
@@ -30,9 +36,11 @@ export async function collect({db,key,decode,fetchImpl=fetch,clock=Date.now}){
       patch['events/'+id]={source,text:event.text.slice(0,2000)};
     }
     await reports.child(inn).update(patch);
-    if(invalid||[400,404,405].includes(code))throw Error('Check provider contract');
+    log(source,status,code??(status==='error'?'network':200));
+    if(status==='error')failed=true;
   }
   const count=await runDaily({quotaRef:db.ref('watchQuota'),inns,requestOne,save,clock});
   if(count)await reports.child('lastRun').set(clock());
+  if(failed)console.warn('::warning::Incomplete provider checks. Review planner statuses.');
   return count;
 }
