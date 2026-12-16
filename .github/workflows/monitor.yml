@@ -2,7 +2,7 @@ name: Monitor counterparties
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/monitor.yml']
+    paths: ['.github/workflows/monitor.yml', 'monitor/*.mjs']
   workflow_dispatch:
   schedule:
     - cron: '17 4,7,10,13,16,19 * * *'
@@ -20,7 +20,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: node monitor/queue.test.mjs && node monitor/collect.test.mjs && node monitor/runtime.test.mjs
+      - name: Verify monitor with synthetic data
+        run: node monitor/queue.test.mjs && node monitor/collect.test.mjs && node monitor/runtime.test.mjs
       - name: Run daily queue
         run: node monitor/runtime.mjs
         env:
