@@ -1,0 +1,26 @@
+name: Monitor counterparties
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4,7,10,13,16,19 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: planner-checko
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node monitor/queue.test.mjs && node monitor/collect.test.mjs && node monitor/runtime.test.mjs
+      - name: Run daily queue
+        run: node monitor/runtime.mjs
+        env:
+          CHECKO_API_KEY: ${{ secrets.CHECKO_API_KEY }}
+          MONITOR_EMAIL: ${{ secrets.MONITOR_EMAIL }}
+          MONITOR_PASSWORD: ${{ secrets.MONITOR_PASSWORD }}
