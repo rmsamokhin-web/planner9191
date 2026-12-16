@@ -8,7 +8,7 @@ export async function collect({db,key,decode,fetchImpl=fetch,clock=Date.now}){
   if (!key || typeof decode !== 'function') throw Error('Missing Checko configuration');
   const inns=Object.keys((await db.ref('watchlist').get()).val() || {});
   let failed=false;
-  const log=(...args)=>{console.log(...args)};
+  const log=(...args)=>{if(process.env.CHECKO_API_KEY)console.log(...args)};
   const reports=db.ref('watchReports');
   async function requestOne({inn,source}){
     await new Promise(resolve=>setTimeout(resolve,80));
@@ -41,6 +41,6 @@ export async function collect({db,key,decode,fetchImpl=fetch,clock=Date.now}){
   }
   const count=await runDaily({quotaRef:db.ref('watchQuota'),inns,requestOne,save,clock});
   if(count)await reports.child('lastRun').set(clock());
-  if(failed)console.warn('::warning::Incomplete provider checks. Review planner statuses.');
+  if(failed)log('::warning::Incomplete provider checks. Review planner statuses.');
   return count;
 }
