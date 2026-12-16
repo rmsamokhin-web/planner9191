@@ -17,6 +17,42 @@
     "courts": {
       ".read": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'",
       ".write": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'"
+    },
+    "watchlist": {
+      ".read": "(auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2') || (auth != null && auth.uid === '5y1hsuufdATxpOhFxuAsMvX2Fyl2')",
+      ".write": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'",
+      "$inn": {
+        ".validate": "$inn.matches(/^([0-9]{10}|[0-9]{12})$/) && newData.hasChildren(['name','addedAt'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 160"
+        },
+        "addedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "debt": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999999999999"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "watchReports": {
+      ".read": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'",
+      ".write": "auth != null && auth.uid === '5y1hsuufdATxpOhFxuAsMvX2Fyl2'"
+    },
+    "watchRead": {
+      ".read": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'",
+      ".write": "auth != null && auth.uid === 'RpCMjXM2pKMPTFA6wkzRgtsDb5y2'",
+      "$inn": {
+        "$event": {
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
+    "watchQuota": {
+      ".read": "auth != null && auth.uid === '5y1hsuufdATxpOhFxuAsMvX2Fyl2'",
+      ".write": "auth != null && auth.uid === '5y1hsuufdATxpOhFxuAsMvX2Fyl2'"
     }
   }
 }
