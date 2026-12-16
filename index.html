@@ -2302,16 +2302,35 @@ async function lockPlanner(){
 }
 async function loginScreen(){
   const root=document.getElementById('root');
-  root.innerHTML=`<form method="post" style="max-width:360px;margin:15vh auto;padding:24px;display:grid;gap:16px;background:var(--card);border-radius:16px">
+  root.innerHTML=`<div id="authWait" role="status" style="margin:15vh auto;text-align:center;color:var(--text-2)">Проверяем вход…</div>`;
+  const holder=document.createElement("template");
+  holder.innerHTML=`<form method="post" style="max-width:360px;margin:15vh auto;padding:24px;display:grid;gap:16px;background:var(--card-bg);border-radius:16px">
   <h2>Планировщик</h2>
   <small style="color:var(--text-2)">Вход действует до ближайших 06:00 МСК.</small>
   <input name="password" type="password" autocomplete="current-password" required aria-label="Пароль" placeholder="Пароль" style="padding:12px">
   <button class="btn bp" type="submit">Войти</button><div role="alert"></div></form>`;
-  const form=root.querySelector('form'), msg=form.querySelector('[role=alert]');
-  const btn=form.querySelector('button');
+  const form=holder.content.querySelector('form'), msg=form.querySelector('[role=alert]');
+  const btn=form.querySelector('button'), wait=root.querySelector('#authWait');
+  function showForm(){
+    wait.hidden=true;
+    root.append(form);
+  }
+  function showWait(){
+    form.remove();
+    wait.hidden=false;wait.textContent='Проверяем вход…';
+  }
+  function retrySession(){
+    showWait();
+    wait.textContent='Не удалось проверить сохранённый вход. ';
+    const retry=document.createElement('button');
+    retry.className='btn bp';retry.textContent='Повторить';
+    retry.onclick=()=>location.reload();
+    wait.append(retry);
+  }
   btn.disabled=true;
   form.onsubmit=e=>e.preventDefault();
   if(sharedEmail.startsWith('REPLACE_') || webKey.startsWith('REPLACE_') || ownerUid.startsWith('REPLACE_') || !window.firebase){
+    showForm();
     msg.textContent='Вход недоступен. Проверьте конфигурацию Firebase и подключение.';
     form.querySelectorAll('input,button').forEach(el=>el.disabled=true);
     form.onsubmit=e=>e.preventDefault();
@@ -2322,16 +2341,18 @@ async function loginScreen(){
   try{
     await plannerAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
   }catch{
+    showForm();
     msg.textContent='Разрешите хранение данных сайта и обновите страницу.';
     return;
   }
   form.onsubmit=async e=>{
     e.preventDefault();
     if(btn.disabled)return;
-    btn.disabled=true;msg.textContent='';
+    btn.disabled=true;msg.textContent='';showWait();
     try{
       await plannerAuth.signInWithEmailAndPassword(sharedEmail,form.elements.password.value);
     }catch{
+      showForm();
       msg.textContent='Вход не выполнен. Проверьте пароль и соединение.';
       btn.disabled=false;
     }finally{form.elements.password.value=''}
@@ -2340,9 +2361,9 @@ async function loginScreen(){
     if(closingPlanner)return;
     if(!user){
       if(unlockUntil){document.body.replaceChildren();location.reload();return}
-      btn.disabled=false;return;
+      showForm();btn.disabled=false;return;
     }
-    btn.disabled=true;
+    showWait();btn.disabled=true;
     try{
       const token=await user.getIdTokenResult();
       if(plannerAuth.currentUser!==user||closingPlanner)return;
@@ -2359,9 +2380,7 @@ async function loginScreen(){
       plannerDb=firebase.database();
       await boot();
     }catch{
-      if(unlockUntil){void lockPlanner();return}
-      msg.textContent='Не удалось проверить вход. Обновите страницу или войдите снова.';
-      btn.disabled=false;
+      if(!closingPlanner)retrySession();
     }
   });
 }
