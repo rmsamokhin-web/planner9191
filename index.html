@@ -476,6 +476,7 @@ function sdot(state){
 }
 
 /* REST helpers */
+const sharedEmail = 'REPLACE_SHARED_EMAIL';
 const ownerUid = 'REPLACE_OWNER_UID';
 const webKey = 'REPLACE_WEB_API_KEY';
 let plannerAuth, plannerDb;
@@ -1950,13 +1951,12 @@ async function lockPlanner(){
 }
 function loginScreen(){
   const root=document.getElementById('root');
-  root.innerHTML=`<form style="max-width:360px;margin:15vh auto;padding:24px;display:grid;gap:16px;background:var(--card);border-radius:16px">
+  root.innerHTML=`<form method="post" style="max-width:360px;margin:15vh auto;padding:24px;display:grid;gap:16px;background:var(--card);border-radius:16px">
   <h2>Планировщик</h2>
-  <input name="email" type="email" autocomplete="username" required aria-label="Электронная почта" placeholder="Электронная почта" style="padding:12px">
   <input name="password" type="password" autocomplete="current-password" required aria-label="Пароль" placeholder="Пароль" style="padding:12px">
   <button class="btn bp" type="submit">Войти</button><div role="alert"></div></form>`;
   const form=root.querySelector('form'), msg=form.querySelector('[role=alert]');
-  if(webKey.startsWith('REPLACE_') || ownerUid.startsWith('REPLACE_') || !window.firebase){
+  if(sharedEmail.startsWith('REPLACE_') || webKey.startsWith('REPLACE_') || ownerUid.startsWith('REPLACE_') || !window.firebase){
     msg.textContent='Вход недоступен. Проверьте конфигурацию Firebase и подключение.';
     form.querySelectorAll('input,button').forEach(el=>el.disabled=true);
     form.onsubmit=e=>e.preventDefault();
@@ -1971,7 +1971,7 @@ function loginScreen(){
     msg.textContent='';
     try{
       await plannerAuth.setPersistence(firebase.auth.Auth.Persistence.NONE);
-      const {user}=await plannerAuth.signInWithEmailAndPassword(form.elements.email.value.trim(),form.elements.password.value);
+      const {user}=await plannerAuth.signInWithEmailAndPassword(sharedEmail,form.elements.password.value);
       if(user.uid!==ownerUid){await plannerAuth.signOut();throw Error()}
       plannerDb=firebase.database();
       plannerAuth.onAuthStateChanged(u=>{if(!u || u.uid!==ownerUid) location.reload()});
