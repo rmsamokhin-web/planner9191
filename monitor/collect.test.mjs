@@ -6,7 +6,7 @@ const db={ref:path=>({
  transaction:async fn=>{quota=fn(quota);return {committed:true,snapshot:{val:()=>quota}}},
  child:()=>({set(){},update(p){patches.push(p)}})
 })};
-const args={db,key:'mock',clock:()=>now,fetchImpl:async url=>({status:200,json:async()=>({})}),
+const args={db,manualOnly:false,key:'mock',clock:()=>now,fetchImpl:async url=>({status:200,json:async()=>({})}),
  decode:source=>({events:[{id:'one',text:'demo'}],more:source==='fedresurs'})};
 assert.equal(await collect(args),2);
 assert.equal(await collect(args),0);
