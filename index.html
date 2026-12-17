@@ -445,6 +445,8 @@ select.fsel{font-size:13px;height:34px;padding:0 28px 0 10px;border-radius:8px;b
 #watchBtn .wmarks .orange{background:#ed8c18;color:#351c00}
 #watchBtn{flex-wrap:wrap;white-space:normal}
 #watchBtn .wtitle{flex:1;min-width:0}
+#watch .wname a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+#watch .wname a:hover{color:var(--purple)}
 #watch .wname{display:flex;align-items:baseline;gap:8px}
 #watch .wlight{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none;box-shadow:0 0 0 3px var(--bg)}
 #watch .wlight.red{background:#d73243}
@@ -2205,7 +2207,7 @@ function startMonitor(){
       const color=r.red?'red':r.orange?'orange':r.green?'green':'pending';
       const desc={red:'Критические события',orange:'Требует внимания',green:'Нет активных рисков',pending:'Нет полной актуальной проверки'}[color];
       const status=r.error||failed?'Проверить источник':r.pending||(!r.stamp||r.stamp<it.addedAt)?'В очереди':'Проверено';
-      article.innerHTML=`<div class="wrow"><div><div class="wname"><span role="img" class="wlight ${color}" aria-label="${desc}" title="${desc}"></span><strong>${esc(it.name||'Без названия')}</strong></div><small>ИНН ${inn}</small></div>
+      article.innerHTML=`<div class="wrow"><div><div class="wname"><span role="img" class="wlight ${color}" aria-label="${desc}" title="${desc}"></span><strong><a href="https://checko.ru/search?query=${encodeURIComponent(inn)}" target="_blank" rel="noopener noreferrer" title="Открыть в Чекко (новая вкладка)">${esc(it.name||'Без названия')}</a></strong></div><small>ИНН ${inn}</small></div>
         <div><small class="wlabel">В чьих интересах</small>${client?`<strong>${esc(client)}</strong>`:'<span class="wtag warn">Указать клиента</span>'}${it.client?'<small>'+esc(it.projectLabel)+'</small>':''}</div>
         <div><small class="wlabel">Долг</small>${it.debt!=null?money(it.debt):'—'}</div>
         <div><span class="wtag ${r.error?'warn':''}">${status}</span><small>${r.stamp?date(r.stamp):''}</small></div>
